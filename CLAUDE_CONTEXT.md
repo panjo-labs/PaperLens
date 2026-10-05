@@ -2,7 +2,7 @@
 
 Persistent context for future Claude Code sessions. It was written by inspecting the repository (code, tests, docs, evaluation
 files, git), not from conversation memory. If this file and the code disagree, **the code wins**: verify, then fix this file.
-Snapshot date: 2026-10-04. Detailed designs live in `ARCHITECTURE.md`; open issues in `TODO.md`; requirements in `PROJECT_SPEC.md`.
+Snapshot date: 2026-10-05 (Slice 4 code written, uncommitted). Detailed designs live in `ARCHITECTURE.md`; open issues in `TODO.md`; requirements in `PROJECT_SPEC.md`.
 
 ## 1. Project identity
 
@@ -15,8 +15,8 @@ Snapshot date: 2026-10-04. Detailed designs live in `ARCHITECTURE.md`; open issu
   academic research with strong early support for health/physiotherapy literature; the architecture must stay domain-agnostic.
 - **Core principle (spec section 2): evidence first.** Every substantive claim must trace to retrieved evidence. Prefer "insufficient
   evidence" over a confident unsupported answer. Never fabricate papers, citations, DOIs, findings, statistics, authors or gaps.
-- **Current development objective:** a trustworthy structured-evidence layer (done and committed) so that the next slice can add a
-  grounded LLM on top of it.
+- **Current development objective:** Slice 4 (open-weight model for evidence extraction) is written and tested with mocks but **the model has never
+  been run**; the next real step is evaluating it with credentials the user supplies (see section 10).
 
 ## 2. Current architecture (as implemented)
 
@@ -33,10 +33,10 @@ Research Orchestrator  (app/services/orchestrator.py)
     |       (shared: providers/http.py retry/timeout, providers/rate_limit.py, providers/base.py interface)
     |-- 3 Deduplicator        app/services/deduplicator.py
     |-- 4 Paper Ranker        app/services/ranker.py            lexical baseline
-    `-- 5 Evidence Extraction app/services/evidence/            rule-based, NO LLM
-            |
+    `-- 5 Evidence Extraction app/services/evidence/            rule-based for every paper, then (optional) the model
+            |                                                    fills gaps for the top-N papers that have an abstract
             v
-    [future: open-weight LLM behind a provider abstraction]     NOT IMPLEMENTED (no LLM code or dependency exists)
+    LLM provider  app/llm/  (LLMProvider -> OpenWeightLLMProvider, OpenAI-compatible HTTP)   code complete, NEVER RUN against a real model
 ```
 
 Order inside `ResearchOrchestrator.research` (see its numbered comments): process question -> search providers concurrently ->
@@ -81,31 +81,47 @@ Commits are on `main` (see section 11). Hashes verified with `git log`.
 ### Slice 3: evidence extraction (commit `75cb424`, pushed; see section 5)
 - Also committed separately: `7cad0af` fixes Crossref abstracts whose paragraph tags were entity-encoded (`&lt;p&gt;`).
 
+### Slice 4: open-weight model for evidence extraction (UNCOMMITTED; see sections 5 and 6)
+- **Built:** `app/llm/` (`LLMProvider` protocol, `LLMError` kinds, `OpenWeightLLMProvider` for any OpenAI-compatible chat-completions endpoint);
+  `app/services/evidence/llm_extractor.py` (prompt, strict JSON schema, **quote-based verification**); `hybrid.py` ("fill the gaps" merge);
+  orchestrator stage for the top-N papers with abstracts; `provider_status["llm"]`; settings (`LLM_*`, `EVIDENCE_LLM_TOP_N`);
+  `Evidence.llm_fields`; evaluation harness + live smoke script; a third gold set (`evidence_llm_holdout.json`).
+- **Decisions:** model `openai/gpt-oss-20b` (Apache 2.0, 21B total / 3.6B active) via Groq's OpenAI-compatible endpoint is the *recommendation*, chosen from provider docs
+  (strict JSON-schema output, speed, price), **not from testing**; the code names no vendor and is configured only by env vars; one request per paper, concurrent,
+  not batched; defaults top-N 5, model timeout 20 s, stage budget 30 s, 20 requests/s spacing; the model stage is optional and off unless configured.
+- **Verified by:** mocked-HTTP provider tests, a hallucinating-model simulation (16 kinds of fabrication, all rejected), a faithful-model replay over all 263 snapshot abstracts
+  with text (0 wrongful rejections), pipeline and API tests with a mocked endpoint, and a live run of the real pipeline against a lying stand-in endpoint (75 records, all identical
+  to rules-only). **Not verified: any real model's accuracy, hallucination rate or latency.**
+- **Slice 3 bugs found and fixed on the way:** "1,422 articles" was read as 422; sentences with no space after the full stop did not split; a review's design inferred from a section
+  heading cited the wrong sentence. Request spacing default raised from 5 to 20 per second (it cost 0.9 s).
+
 ## 4. Current state
 
 - **Works (verified by tests and live runs):** the full pipeline above through `POST /research`, including evidence. A live run on four questions returned
   evidence for every paper, with ids/order consistent with `papers`, in about 3.3-4.1 s per request.
-- **Tests:** **527 tests collected** (`pytest --collect-only`); the last full runs all passed (527 passed in about 31 s, repeated 5 times, 0 flaky).
-  By file: crossref_parser 78, evidence_extractor 113, deduplicator 49, pubmed_provider 41, pubmed_parser 30, ranker 30, crossref_provider 25,
-  evidence_schema 24, orchestrator 18, evidence_pipeline 18, query_processor 18, provider_rank_preservation 17, research_integration 16,
-  evidence_evaluation 14, abstract_sections 12, research_api 11, evaluation_dataset 5, pipeline_performance 5, rate_limit 3.
-  All network is mocked (`respx`); no test needs the internet. All runs were on **Python 3.10.11** (see section 9).
+- **Tests:** **740 tests collected** (`pytest --collect-only`); the last full runs all passed (740 passed in about 50 s; see section 10 for the repeat-run result).
+  By file: evidence_extractor 120, llm_extractor 82, crossref_parser 78, llm_provider 68, deduplicator 49, pubmed_provider 41, llm_pipeline 36, ranker 30, pubmed_parser 30,
+  crossref_provider 25, evidence_schema 24, evidence_evaluation 19, query_processor 18, orchestrator 18, evidence_pipeline 18, provider_rank_preservation 17, abstract_sections 17,
+  research_integration 16, research_api 11, llm_evaluation 10, pipeline_performance 5, evaluation_dataset 5, rate_limit 3.
+  All network is mocked (`respx`); no test needs the internet and **no test ever calls a real model**. All runs were on **Python 3.10.11** (see section 9).
 - **Evaluation status:** retrieval evaluation and evidence evaluation both exist and run offline (`python evaluation/run_eval.py`,
   `python evaluation/run_evidence_eval.py [--holdout] [--write]`). Results in section 5 and `evaluation/*RESULTS.md`.
 - **API endpoints (the only two defined in code):**
-  - `POST /research` body `{"question": str (3-1000 chars)}` -> `question`, `queries_used`, `papers`, `provider_status`, `evidence`.
-    Status: 200 (including zero results or one provider failing), 422 (bad body, or a question with no searchable terms), 502 (every provider failed; same body shape).
+  - `POST /research` body `{"question": str (3-1000 chars)}` -> `question`, `queries_used`, `papers`, `provider_status` (retrieval providers, plus `llm` only when the model stage ran), `evidence`.
+    Status: 200 (including zero results, one provider failing, or the model failing), 422 (bad body, or a question with no searchable terms), 502 (every provider failed; same body shape).
   - `GET /health` -> `{"status": "ok"}`.
-- **Production dependencies** (`pyproject.toml`): fastapi, uvicorn, httpx, pydantic (v2), pydantic-settings, defusedxml. `requires-python = ">=3.11"`.
+- **Production dependencies** (`pyproject.toml`): fastapi, uvicorn, httpx, pydantic (v2), pydantic-settings, defusedxml. `requires-python = ">=3.11"`. **Slice 4 added none** (httpx is reused; no vendor SDK).
 - **Dev/test dependencies:** pytest, pytest-asyncio (`asyncio_mode = "auto"`), respx.
 - **Configuration (env vars, via `app/config.py`):** `NCBI_EMAIL` (required, fails fast), `NCBI_API_KEY`, `CROSSREF_MAILTO` (optional), plus tunables with
-  validated bounds (`PUBMED_RETMAX` 1-100 default 20, `CROSSREF_ROWS` 1-100 default 20, `HTTP_TIMEOUT_SECONDS` default 10, `PROVIDER_TIME_BUDGET_SECONDS` default 18).
+  validated bounds (`PUBMED_RETMAX` 1-100 default 20, `CROSSREF_ROWS` 1-100 default 20, `HTTP_TIMEOUT_SECONDS` default 10, `PROVIDER_TIME_BUDGET_SECONDS` default 18). Model settings (all optional):
+  `LLM_BASE_URL` (https, or http only for localhost), `LLM_MODEL`, `LLM_API_KEY`, `LLM_RESPONSE_FORMAT`, `LLM_REASONING_EFFORT`, `LLM_TIMEOUT_SECONDS` 20,
+  `EVIDENCE_LLM_TOP_N` 5 (0 = off), `EVIDENCE_LLM_TIME_BUDGET_SECONDS` 30, `LLM_MAX_CONCURRENCY` 4, `LLM_REQUESTS_PER_SECOND` 20.
   Never commit `.env`; it is gitignored and none exists in the repo.
 - **Known limitations:** section 9.
 
 ## 5. Evidence extraction (Slice 3)
 
-**Deterministic today; no LLM, no network, no model dependency anywhere.** An LLM is intended later only to fill what rules cannot (section 6).
+**Deterministic by default.** The rule-based extractor uses no model and no network. Since Slice 4 an OPTIONAL open-weight model can fill fields the rules left unavailable for the top-N papers; every model value is verified against the paper's text first (section 6).
 
 - **Schema** (`app/schemas/evidence.py`). `Evidence`: `paper_id` (required, non-blank), `extractor` (e.g. `rule-based-v1`),
   `abstract_status` in {`present`, `empty`, `missing`}, and fields `study_design`, `population`, `sample_size` (`participants`, `studies`), `intervention`,
@@ -137,20 +153,23 @@ Commits are on `main` (see section 11). Hashes verified with `git log`.
 - **Known accuracy limits:** indirect or abbreviation-defined wording, single-digit number words, ambiguous totals (screened/randomized/analysed), a design only named in the title.
   Expected values are one reviewer's reading (an AI assistant); they have not been independently reviewed. A fresh unseen set is needed before quoting a new accuracy.
 
-## 6. Open-weight model plan
+## 6. Open-weight model (Slice 4: implemented, NOT yet evaluated)
 
-Source of truth for this section: `PROJECT_SPEC.md` (sections 4.7, 6, 7), `ARCHITECTURE.md` (sections 15-17), `TODO.md` ("Slice 4").
+Sources: `PROJECT_SPEC.md` (4.7, 6, 7), `ARCHITECTURE.md` sections 15-16, the code in `app/llm/` and `app/services/evidence/llm_extractor.py`.
 
-- **Status: NOT implemented.** The repository contains no LLM client, no model name, no provider, no prompt code and no LLM dependency (a grep for common model/provider names
-  finds nothing). **Do not invent a model or provider.** Choosing one is an open decision. Note the spec lists "self-hosting a large language model" as a **non-goal**.
-- **Requirement:** the project must use an **open-weight** model, isolated behind an application interface (`LLMProvider` with `async generate(...)` is the conceptual shape in
-  ARCHITECTURE section 15) so the model can be replaced without changing the pipeline. The provider layer owns prompt construction, requests, streaming, error handling and structured-output validation.
-- **Expected to do (ARCHITECTURE 16):** evidence extraction (filling what rules cannot), evidence comparison, research synthesis, structured analysis.
-- **Must NOT do:** be the source of truth (academic sources are); invent papers, citations, DOIs, findings, statistics, authors or research gaps (spec 4.7); cite anything not retrieved in the
-  current workflow; present unsupported inference as fact; replace deterministic steps that already work.
-- **Grounding design (ARCHITECTURE 17):** question -> retrieved papers -> structured evidence -> LLM -> draft synthesis -> **citation validation** -> final answer. Validation must confirm every
-  citation exists, maps to a retrieved paper, and reject unknown ids. Any model-backed `EvidenceExtractor` must obey the contract in `app/schemas/evidence.py` (cite source text, mark
-  status honestly, leave unsupported fields unavailable). The existing `provider_ranks`, `source_ids` and `Evidence` fields were added to make this possible.
+- **Status:** the integration is written and tested **with mocks only**. No real model has ever been called from this project: no credentials or local inference server were available, so
+  there are **no measured accuracy, hallucination or latency numbers for any model** (`evaluation/LLM_EVIDENCE_RESULTS.md` says so). Never state or imply otherwise.
+- **Recommended (not yet tested) model:** `openai/gpt-oss-20b` (open-weight, Apache 2.0) on Groq, `LLM_BASE_URL=https://api.groq.com/openai/v1`, from provider documentation read on the day of writing.
+  Replacing it is a settings change; any open-weight model behind an OpenAI-compatible chat-completions endpoint works. The spec lists *self-hosting* an LLM as a non-goal, so use hosted inference.
+- **Where it enters:** after rule-based evidence exists for every paper, the top `EVIDENCE_LLM_TOP_N` papers that have an abstract are sent (one concurrent request each). `LLMProvider` is the only thing
+  the rest of the app imports; `OpenWeightLLMProvider` is the only file that knows an API's wire format.
+- **What it does:** proposes values for study design, population, sample size, intervention, comparator, outcomes, findings and limitations, each with a **verbatim quote**.
+- **Grounding (the key design):** the code locates each quote itself (real offsets), keeps a value only if the quote supports it (value text inside the quote; numbers inside the quote, not group sizes or
+  subsets; design wording matches; no negation; real limitation wording), and otherwise leaves the field `unavailable`. Statistics are never taken from the model. Verified values fill gaps only; rule values win
+  and disagreements are logged. `Evidence.llm_fields` and `extractor` record what came from the model.
+- **What it must NOT do:** be the source of truth; invent papers, citations, DOIs, findings, statistics, authors or gaps; use outside knowledge; fill a field the text does not state; run on papers without an
+  abstract; affect retrieval. A model failure leaves papers and rule-based evidence untouched and shows up as `provider_status["llm"]`.
+- **Not implemented yet (Slice 5):** model-written synthesis, citation validation, comparison, gap and contradiction detection, streaming.
 
 ## 7. Architectural decisions (each supported by spec, docs or code)
 
@@ -165,7 +184,8 @@ Source of truth for this section: `PROJECT_SPEC.md` (sections 4.7, 6, 7), `ARCHI
 - **No SQLite yet** (spec allows it; nothing needs persistence so far). **No SSE yet** (spec suggests it for generated responses; nothing is generated yet). No frontend yet.
 - **No autonomous agents, no fine-tuning, no unnecessary infrastructure** (spec section 6 non-goals; ARCHITECTURE rules 10-12).
 - Evidence-first: nothing is generated that is not traceable; **never fabricate missing evidence** (spec 2 and 4.7, ARCHITECTURE rule 8); unavailable beats a guess.
-- Evidence is deterministic first, behind an interface, so an LLM is added only where rules measurably fall short (spec development principle, section 14).
+- Evidence is deterministic first, behind an interface; the model only fills gaps and every value it gives must be a verified quote (Slice 4). Whether it measurably helps is still unknown.
+- Model access is vendor-neutral configuration (OpenAI-compatible endpoint), one request per paper, top-N limited (default 5), concurrent, optional, and never on the retrieval path.
 
 ## 8. Important constraints for future sessions
 
@@ -185,8 +205,12 @@ Source of truth for this section: `PROJECT_SPEC.md` (sections 4.7, 6, 7), `ARCHI
 14. Practical hazard: writing regexes with backslashes through shell heredocs has corrupted code before (it silently disabled patterns). Use the Edit/Write tools for regex code;
     `tests/test_evidence_extractor.py` has guards that fail on stray control characters in `rule_based.py`.
 15. Do not commit or push unless asked.
+16. Never remove or loosen the quote verification in `llm_extractor.py` to make a model look better; a rejected field is the system working. Do not report any model accuracy, hallucination or latency figure that was not actually measured; mark simulated or stand-in measurements as such.
+17. Never put an API key in code, tests, docs, fixtures or saved runs (`llm_runs/` stores model output only). Use environment variables.
 
 ## 9. Known issues / TODO (summary; details in `TODO.md`)
+
+- **The model is unevaluated** (accuracy, hallucination rate, latency, best merge policy, best top-N, batching): run `evaluation/run_llm_evidence_eval.py` and `live_smoke_llm.py` with a configured model first.
 
 - **Python version:** only Python 3.10.11 has been available; every test run used it, while `pyproject.toml` requires `>=3.11`. 3.11+ is **untested**. Timing tests have only run on Windows.
 - **No deployment config** (`render.yaml`, `.python-version`); Render is the spec's target.
@@ -200,19 +224,19 @@ Source of truth for this section: `PROJECT_SPEC.md` (sections 4.7, 6, 7), `ARCHI
 
 ## 10. Current milestone
 
-- **CURRENT:** Slice 3 (structured evidence extraction) is **complete, committed (`75cb424`) and pushed**. It has not had an independent review.
-- **NEXT (per `TODO.md`, only if the user instructs):** Slice 4, an LLM provider abstraction with an open-weight model, a model-backed extractor for what rules cannot do,
-  citation-grounded synthesis and citation validation. Later: comparison / contradiction / gap analysis, SSE streaming, frontend, Render deployment, whole-pipeline evaluation.
-- **Housekeeping pending:** none known. Check `git status` and `git log origin/main..HEAD` for anything newer than this file.
+- **CURRENT:** Slice 4 (open-weight model integration for evidence extraction) is **written and tested with mocks, uncommitted, and the model has NOT been run**. It awaits the user's review.
+  Last validation: 740 tests, repeated full-suite runs (see the final report of that session), a live run of the real pipeline against a lying stand-in endpoint with no leakage.
+- **NEXT (only if the user instructs):** (1) obtain credentials for a hosted open-weight model and run the evaluation (`TODO.md`, first item under Next); decide merge policy, top-N, batching and reasoning
+  effort from real numbers; (2) Slice 5: cited synthesis and citation validation.
+- **Housekeeping pending:** commit Slice 4 (suggested split: Slice 3 bug fixes, then the LLM layer, then docs); push when asked.
 
 ## 11. Git state (as of this snapshot)
 
-- Branch `main`, remote `origin` = `https://github.com/panjo-labs/PaperLens.git`. Everything up to commit `8cb648a` is **pushed**; `origin/main` contained it when this
-  file was last updated. Later commits (at least the one that records this) may exist: verify with `git log origin/main..HEAD`. The working tree was clean after committing.
-- Commits, oldest first: `263d9a6` Initial commit (LICENSE, .gitignore from GitHub) -> `d612a76` Slice 1 -> `e82ad67` Slice 2A -> `81c423f` Slice 2B ->
-  `af40a9c` provider ranks -> `7cad0af` Crossref entity-encoded tag fix -> `75cb424` Slice 3 evidence extraction -> a final docs commit: `ARCHITECTURE.md` and `PROJECT_SPEC.md`
-  (renamed with `git mv` from the misnamed `architecture,md.txt` and `project_spec.md.txt`; history preserved), `TODO.md`, and this file.
-- No existing test was modified or removed in the Slice 3 work except additions (verified: 0 removed lines in existing tests).
+- Branch `main`, remote `origin` = `https://github.com/panjo-labs/PaperLens.git`. Everything through commit `9b9ce34` was pushed. **Slice 4 is uncommitted** in the working tree: new `app/llm/`,
+  `app/services/evidence/{llm_extractor,hybrid}.py`, four `tests/test_llm_*` files, `evaluation/{run_llm_evidence_eval,live_smoke_llm}.py`, `evidence_llm_holdout.json`, `LLM_EVIDENCE_RESULTS.md`; edits to
+  `config.py`, `main.py`, `orchestrator.py`, `api/research.py`, `schemas/{evidence,research}.py`, `providers/{base,http}.py`, `rule_based.py` and `sections.py` (Slice 3 bug fixes), docs and `.env.example`.
+- Verify with `git status` and `git log origin/main..HEAD`; the code wins over this file.
+- Existing tests: none removed or weakened (only parameter lists widened, and one overlap test replaced by a stricter three-set version).
 
 ## 12. How a future Claude session should use this file
 

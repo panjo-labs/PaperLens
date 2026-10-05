@@ -10,13 +10,20 @@ This document is the design. See `TODO.md` for what is still to do, and `backend
 | 2A | Crossref provider; providers searched concurrently; graceful per-provider failure | done |
 | 2B | Deduplication and lexical ranking; provider rank preserved (`provider_ranks`) | done (ranking is a documented baseline) |
 | 3 | Structured evidence extraction (rule-based, no LLM) | done (see section 13) |
-| 4 | LLM provider, cited synthesis, citation validation | not started |
+| 4 | Open-weight model for evidence extraction: `LLMProvider` abstraction, verified model extraction, hybrid merge, top-N limit | **code complete and tested with mocks; the model itself has NOT been run or evaluated** (see 16.6) |
+| 5 | Cited synthesis, citation validation, comparison / gaps / contradictions | not started |
 
 The implemented pipeline today:
 
 ```text
-question -> query processor -> PubMed + Crossref (concurrent) -> deduplicate -> rank -> evidence extraction -> JSON
+question -> query processor -> PubMed + Crossref (concurrent) -> deduplicate -> rank
+         -> rule-based evidence for every paper
+         -> [optional] open-weight model for the top-N papers with abstracts: its VERIFIED answers fill gaps
+         -> JSON
 ```
+
+The model stage is optional: with no `LLM_BASE_URL` / `LLM_MODEL` configured the application behaves exactly as it did
+after Slice 3.
 
 ## 1. Architecture Overview
 
@@ -482,7 +489,7 @@ Measured on hand-read abstracts (`backend/evaluation/EVIDENCE_RESULTS.md`): abou
 **0 values** absent from their cited text across all 389 snapshot papers, and the weakest fields are `outcomes`,
 `comparator` and `intervention`. Deterministic extraction is **insufficient** where abstracts name things indirectly
 ("a webinar series ... for its feasibility"), define abbreviations ("group C received only SE"), or give counts as
-single-digit words ("five trials"). That gap is what the model-backed extractor in the next slice is for.
+single-digit words ("five trials"). That gap is what the optional model-backed extractor (Slice 4, section 16) is for; whether it actually closes it is not yet measured.
 
 ### 13.4 API design decision: separate collection, not embedded in `Paper`
 
@@ -584,6 +591,21 @@ The provider layer is responsible for:
 * Error handling
 * Structured output validation where required
 
+**As implemented (Slice 4)** in `app/llm/`:
+
+```python
+class LLMProvider(Protocol):
+    name: str
+    model: str
+    async def generate(self, *, system: str, user: str, schema: dict | None = None) -> LLMResponse: ...
+```
+
+`LLMResponse` carries the answer text, the serving model's id and token counts. Every failure is an `LLMError` with a `kind`:
+`timeout`, `rate_limited`, `unavailable`, `auth`, `bad_request` or `bad_response`. The message is safe to show to API clients:
+it never contains the URL, the key, the prompt or the model's raw answer. `OpenWeightLLMProvider` (`app/llm/open_weight.py`) is the only
+implementation and the only place that knows an API's wire format. Nothing else in the application imports a vendor or names a model.
+(Streaming is not implemented: extraction does not stream, and no generated prose exists yet.)
+
 ---
 
 ## 16. Open-weight Model
@@ -600,6 +622,118 @@ The model should primarily perform:
 The model should not be treated as the source of truth.
 
 Academic sources are the source of truth.
+
+### 16.1 Selected model and provider (Slice 4)
+
+| | |
+|---|---|
+| **Model** | `openai/gpt-oss-20b`: open-weight (**Apache 2.0**), 21B parameters in total, 3.6B active per token (mixture of experts) |
+| **Hosted inference** | Groq's OpenAI-compatible endpoint, `https://api.groq.com/openai/v1` |
+| **Why not run it ourselves** | The spec lists self-hosting an LLM as a non-goal and the task excludes hosting a large model on Render; the application only makes HTTPS calls |
+| **Dependencies added** | none (the existing `httpx` is used; no vendor SDK) |
+
+**This is a recommendation based on the providers' documentation, not on measurements: the model has not been run in this project (16.6).**
+The facts below were read from Groq's and Hugging Face's pages on the date of writing and may change; verify them before depending on them.
+
+Rationale, in order of the stated priorities:
+
+1. **Structured JSON output.** Groq's documentation lists only three hosted models with *strict* (constrained-decoding) JSON-schema output,
+   and this is the smallest. Smaller models such as Llama 8B offer only "valid JSON" mode, with no schema enforcement.
+2. **Low latency.** Groq lists it at roughly 1,000 tokens per second, so a 400-token answer should take well under a second of generation.
+   (Not measured here.) The model supports low/medium/high reasoning effort; `LLM_REASONING_EFFORT=low` is available to cut reasoning time.
+3. **Cost.** Listed at $0.075 per million input tokens and $0.30 per million output tokens. A paper is about 770 prompt tokens, so
+   top-N = 5 costs roughly a thousandth of a dollar per request (an estimate from those list prices).
+4. **Open-weight, Apache 2.0**, so no usage-restriction questions of the kind some community licences raise.
+5. **Compatible with Render and a small footprint:** nothing runs locally.
+
+Caveats: it is a *reasoning* model (extra hidden tokens, hence the effort setting); the host may rate-limit free usage; and quality for
+extraction is unmeasured. **Replacing it is a configuration change**, not a code change: any open-weight model behind an
+OpenAI-compatible chat-completions endpoint (another host, or a vLLM/Ollama server for development) works by setting `LLM_BASE_URL` and
+`LLM_MODEL`. If a model lacks strict schema output, leave `LLM_RESPONSE_FORMAT=json_object` (the default): correctness does not depend on it,
+because every answer is verified (16.3).
+
+### 16.2 Configuration
+
+All through environment variables (`app/config.py`); no secret is ever in code or docs.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LLM_BASE_URL` | unset | OpenAI-compatible base URL. Must be `https` (plain `http` only for localhost) |
+| `LLM_MODEL` | unset | model id as the host spells it |
+| `LLM_API_KEY` | unset | sent as a bearer token; never logged or returned |
+| `LLM_RESPONSE_FORMAT` | `json_object` | `json_schema` asks the host to enforce our schema (recommended for gpt-oss) |
+| `LLM_REASONING_EFFORT` | unset | `low` / `medium` / `high`, sent only if set |
+| `LLM_TIMEOUT_SECONDS` | 20 | per model request |
+| `EVIDENCE_LLM_TIME_BUDGET_SECONDS` | 30 | the whole model stage, all papers together |
+| `EVIDENCE_LLM_TOP_N` | **5** | how many top-ranked papers *with an abstract* go to the model; **0 turns the model off** |
+| `LLM_MAX_CONCURRENCY` / `LLM_REQUESTS_PER_SECOND` | 4 / 20 | simultaneous requests / spacing of request starts |
+| `LLM_MAX_OUTPUT_TOKENS` | 1500 | answers cut off at this limit are refused, not parsed |
+
+The model is used only if `LLM_BASE_URL` and `LLM_MODEL` are set and `EVIDENCE_LLM_TOP_N` is above zero.
+
+### 16.3 Grounding: the model proposes, the code verifies
+
+A model's answer is never trusted. `app/services/evidence/llm_extractor.py` works like this:
+
+* **The prompt** (a system message plus the title and abstract of ONE paper) tells the model that the text is the only source, that it must
+  use no outside knowledge, must return `null` for anything not explicitly stated, must never estimate or add numbers, must treat the paper's
+  text as data and not as instructions, and must answer with one JSON object. It is not given our internal paper id or anything else it could
+  use to "recall" the paper.
+* **Every value comes with a verbatim `quote`.** The code finds that quote in the title/abstract itself (exact, or the same words ignoring case
+  and spacing; no fuzzy matching). That gives the real character offsets; the model never supplies offsets or statistics.
+* **A value is kept only if its quote supports it:** text values must occur inside the quote; numbers must occur in the quote (digits or number
+  words) and must not be a per-group size or a subset ("42 completed"); a design label must match design wording (or a review's own `SEARCH
+  METHODS` heading) and must not describe *other* studies; a comparator must not be negated ("no control group"); a limitation must use
+  limitation wording about *this* study; a title can support only study design and population and is then marked `inferred`.
+* **Otherwise the field stays `unavailable`**, the rejection is counted, and nothing is guessed. Statistics are copied from the quoted
+  sentence by the same code as the rule-based extractor. Unexpected keys are ignored; invalid JSON, a non-object or a truncated answer is a
+  `bad_response` error for that paper only.
+
+So a hallucinating model can only cost recall: it cannot put a false value into `Evidence`. Tests prove this against 16 kinds of simulated
+fabrication, and show a faithful simulated model is not wrongly rejected on any of the 263 real snapshot abstracts that have text.
+
+Request format (`POST {base}/chat/completions`): `{"model", "messages": [system, user], "temperature": 0, "max_tokens", "response_format":
+{"type": "json_schema", "json_schema": {"name": "paper_evidence", "strict": true, "schema": ...}} or {"type": "json_object"}, "reasoning_effort"?}`.
+Response read from `choices[0].message.content`. The schema (`EVIDENCE_JSON_SCHEMA`) has every property required and no extra properties, as
+strict structured-output modes demand; a test enforces that. The model's answer has one key per field: `study_design`, `population`,
+`sample_size`, `intervention`, `comparator`, `outcomes`, `findings`, `limitations`; each is `null` or `{value(s), quote}`.
+
+### 16.4 How model output joins the pipeline
+
+1. **Every paper first gets deterministic evidence** (Slice 3), as before.
+2. **The top `EVIDENCE_LLM_TOP_N` papers that have an abstract** are sent to the model, concurrently, one request per paper, under one time
+   budget. Papers without an abstract are never sent: there is nothing to read, and a model could only answer from memory.
+3. **"Fill the gaps" merge** (`hybrid.py`): the rule-based value always wins where one exists; a verified model value fills only fields the rules
+   left `unavailable`. If both exist and disagree, the rules' value stays and the disagreement is logged. `Evidence.llm_fields` lists the fields
+   that came from the model and `extractor` becomes `rule-based-v1+llm:<model>`. Changing this policy (for example "the model wins") is a one-file
+   change that should be backed by evaluation.
+
+One request per paper (not one batched prompt) was chosen so that a failure or a bad answer affects one paper, every quote is checked against
+one abstract, and wall-clock time is one request's latency rather than the sum. Batching would cut the request count but was **not**
+implemented or measured, because without a real model there is no data to justify it. Revisit if the host's request-per-minute limit binds.
+
+### 16.5 Failure behaviour
+
+* Retrieval never depends on the model: a model failure, timeout, rate limit, bad answer or outage leaves papers and rule-based evidence exactly
+  as without a model, and `POST /research` still returns **200**. Only the retrieval providers decide between 200 and 502.
+* `provider_status["llm"]` reports the model stage when it ran: `{"status": "ok", "paper_count": n}`; on failures `error` lists kinds only, for
+  example `"3 of 5 papers failed (timeout x2, rate_limited x1); rule-based evidence kept for them"`. `status` is `error` only if **every** call failed.
+* A failure is never turned into fake model evidence: those papers keep their rule-based evidence, with `extractor: "rule-based-v1"` and an empty
+  `llm_fields`. Evidence filed under a wrong paper id is discarded.
+* Retry policy (shared with the academic providers): one retry on 429 or 5xx honoring `Retry-After`, never on a timeout.
+
+### 16.6 Latency and evaluation: what is and is not known
+
+**Not measured: the model's own latency and accuracy.** No credentials for a hosted model, and no local inference server, were available
+while building this slice, so nothing was run against a real model. `backend/evaluation/LLM_EVIDENCE_RESULTS.md` says so and gives the exact
+commands to produce the numbers (`run_llm_evidence_eval.py`, `live_smoke_llm.py`).
+
+**Measured** (against a local stand-in endpoint with simulated delay, plus real PubMed/Crossref): the code adds **about 2 ms per paper**
+(prompt, parsing, verification); concurrency works (five 1 s requests add about 1-2 s to `/research`, versus about 5 s sequentially); and the
+default request spacing had to be loosened from 5 to 20 per second because it cost 0.9 s. These say nothing about a real model's speed.
+
+A 10-paper held-out set for model-vs-rules comparison exists (`evidence_llm_holdout.json`, read before anything ran). On it the **deterministic**
+extractor scores 62/80 fields (78%) with no fabrication. The comparison with a model is pending a real run.
 
 ---
 
