@@ -6,10 +6,12 @@ from app.schemas.paper import Paper
 class ProviderError(Exception):
     """A provider failed in an expected way. `message` is safe to show to API clients."""
 
-    def __init__(self, provider: str, message: str) -> None:
+    def __init__(self, provider: str, message: str, *, kind: str | None = None, status: int | None = None) -> None:
         super().__init__(f"{provider}: {message}")
         self.provider = provider
         self.message = message
+        self.kind = kind  # "timeout" | "network" | "http" | None (set by the shared HTTP helper)
+        self.status = status  # the HTTP status code for kind == "http"
 
 
 class AcademicSearchProvider(Protocol):

@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+from collections.abc import Awaitable, Callable
 
 import httpx
 
@@ -21,10 +22,13 @@ async def _sleep(seconds: float) -> None:
 
 
 class ProviderHttp:
-    """GET helper that turns every failure into a ProviderError with a safe message.
+    """GET/POST helper that turns every failure into a ProviderError with a safe message.
 
     Messages are written by hand, never taken from httpx exceptions: those embed the full
     request URL, which can carry credentials (the NCBI API key).
+
+    Every ProviderError also carries a machine-readable `kind` ("timeout", "network", "http") and, for
+    HTTP failures, the status code, so callers (such as the LLM provider) can react without parsing text.
     """
 
     def __init__(
@@ -43,16 +47,22 @@ class ProviderHttp:
         self._backoff = backoff  # default pause before the single retry
 
     async def get(self, url: str, params: dict[str, str | int]) -> httpx.Response:
+        return await self._request(lambda: self._client.get(url, params=params, timeout=self._timeout))
+
+    async def post(self, url: str, json: dict, headers: dict[str, str] | None = None) -> httpx.Response:
+        return await self._request(lambda: self._client.post(url, json=json, headers=headers, timeout=self._timeout))
+
+    async def _request(self, send: Callable[[], Awaitable[httpx.Response]]) -> httpx.Response:
         # Loop = "try, and if the server says 'too busy' or 'broken', try one more time".
         for attempt in range(MAX_ATTEMPTS):
             async with self._limiter:  # every attempt (including the retry) respects the rate limit
                 try:
-                    response = await self._client.get(url, params=params, timeout=self._timeout)
+                    response = await send()
                 except httpx.TimeoutException:
                     # Timeouts are NOT retried: retrying would double the wait for the user.
-                    raise ProviderError(self._provider, "request timed out") from None
+                    raise ProviderError(self._provider, "request timed out", kind="timeout") from None
                 except httpx.HTTPError:
-                    raise ProviderError(self._provider, "network error") from None
+                    raise ProviderError(self._provider, "network error", kind="network") from None
 
             status = response.status_code
             if status == 429 or status >= 500:
@@ -62,10 +72,10 @@ class ProviderHttp:
                     logger.warning("%s returned HTTP %s, retrying once", self._provider, status)
                     await _sleep(self._retry_delay(response))
                     continue
-                raise ProviderError(self._provider, f"HTTP {status} after retry")
+                raise ProviderError(self._provider, f"HTTP {status} after retry", kind="http", status=status)
             if status >= 400:
                 # Other 4xx errors mean *our request* is wrong; retrying would just fail again.
-                raise ProviderError(self._provider, f"HTTP {status}")
+                raise ProviderError(self._provider, f"HTTP {status}", kind="http", status=status)
             return response  # success
 
         raise AssertionError("unreachable")  # pragma: no cover

@@ -1,0 +1,125 @@
+{
+  "how_this_was_made": "SLICE 4 HOLDOUT: 10 papers drawn at random (seed 9100) from the unique snapshot papers that have an abstract and are NOT among the 18 papers of evidence_gold.json / evidence_holdout.json. The abstracts were read and these values written BEFORE any extractor (rule-based or language model) was run on them, and nothing in either extractor has been adjusted using this set. Same scoring rules as evidence_gold.json. One reviewer's reading (an AI assistant): please check it. It deliberately contains traps for a model that guesses: totals that would have to be added, hours mistaken for people, a protocol whose abstract says 'randomized controlled trial', and number words.",
+  "papers": [
+    {
+      "id": "crossref:10.1111/j.1551-6709.2009.01032.x",
+      "study_design": null,
+      "participants": null, "studies": null,
+      "population": null,
+      "intervention": null,
+      "comparator": null,
+      "outcomes": ["sustained attention"],
+      "statistics": [],
+      "limitations_stated": false,
+      "notes": "A computational modelling paper: no design label applies. '88 h of total sleep deprivation' is a duration, NOT a sample size (a trap). No participants are described. Whether 'total sleep deprivation' counts as an intervention is debatable; null was chosen because the paper's subject is the model, not an intervention study."
+    },
+    {
+      "id": "pubmed:35742298",
+      "study_design": "systematic review",
+      "participants": null, "studies": 14,
+      "population": ["diabetes"],
+      "intervention": ["high-intensity interval training"],
+      "comparator": ["continuous moderate-intensity training"],
+      "outcomes": ["biochemical", "metabolic"],
+      "statistics": [],
+      "limitations_stated": false,
+      "notes": "'Fourteen studies' is a number word. '168 people with diabetes ... and 42 normoglycemic individuals' are two groups with NO stated total: summing to 210 would be a guess, so participants is null (a trap). The comparator appears only in the concluding sentence ('superior to continuous moderate-intensity training')."
+    },
+    {
+      "id": "pubmed:16416332",
+      "study_design": null,
+      "participants": null, "studies": null,
+      "population": null,
+      "intervention": ["creatine"],
+      "comparator": ["placebo"],
+      "outcomes": ["mood state", "cortisol"],
+      "statistics": [],
+      "limitations_stated": false,
+      "notes": "Group sizes n=10 and n=9 are given but no total: summing to 19 would be a guess, so participants is null (a trap). Randomisation is never stated ('divided into'), only 'double blind', so no design label applies. 'Subjects' is too generic to be a population."
+    },
+    {
+      "id": "crossref:10.3390/nu15173749",
+      "study_design": null,
+      "participants": null, "studies": null,
+      "population": ["T1D"],
+      "intervention": ["high-intensity interval exercise"],
+      "comparator": ["healthy individuals"],
+      "outcomes": ["glycaemia", "cytokines"],
+      "statistics": ["p = 0.043", "p = 0.027"],
+      "limitations_stated": false,
+      "notes": "'Exploratory case study' (title) is not one of the design labels. 'Nine patients ... and nine healthy individuals' gives two group sizes in number words and no total (summing would be a guess)."
+    },
+    {
+      "id": "pubmed:23088702",
+      "study_design": "systematic review",
+      "participants": null, "studies": 8,
+      "population": null,
+      "intervention": ["Kinesio"],
+      "comparator": ["sham"],
+      "outcomes": null,
+      "statistics": [],
+      "limitations_stated": true,
+      "notes": "'Eight RCTs' is a lone single-digit number word (the rule-based extractor deliberately does not convert it). The population is 'clinical conditions' (mixed), too general for a value. AMBIGUOUS limitation: 'serious questions around the internal validity of this RCT' is a limitation of an included trial, i.e. of the evidence base."
+    },
+    {
+      "id": "pubmed:28697785",
+      "study_design": "study protocol",
+      "participants": null, "studies": null,
+      "population": ["knee OA"],
+      "intervention": ["aquatic"],
+      "comparator": ["control group"],
+      "outcomes": ["pain intensity", "functional ability", "quality of life"],
+      "statistics": [],
+      "limitations_stated": false,
+      "notes": "The TITLE says 'study protocol for a randomized controlled trial' and the abstract describes the planned trial in the future tense ('will be allocated'). Labelling it 'randomized controlled trial' would be wrong: it is a protocol with no results (a trap)."
+    },
+    {
+      "id": "crossref:10.18231/j.ijcbr.2021.054",
+      "study_design": null,
+      "participants": 8, "studies": null,
+      "population": ["shoulder impingement"],
+      "intervention": ["kinesio-taping"],
+      "comparator": ["placebo"],
+      "outcomes": ["pain", "acromio-humeral distance", "disability"],
+      "statistics": ["p=0.04", "p=0.0001", "p=0.001"],
+      "limitations_stated": false,
+      "notes": "A 'pilot study' with allocation to two groups; randomisation is not stated, so no design label applies. 8 patients is stated as the number included."
+    },
+    {
+      "id": "pubmed:40019107",
+      "study_design": "systematic review with meta-analysis",
+      "participants": 1157, "studies": 16,
+      "population": ["nonspecific neck pain"],
+      "intervention": ["joint mobilization"],
+      "comparator": ["routine physiotherapy"],
+      "outcomes": ["pain", "disability"],
+      "statistics": ["MD=-2.11"],
+      "limitations_stated": true,
+      "notes": "'[MD] = -0.86' is written with brackets (an unusual format, not listed). AMBIGUOUS limitation: 'very low certainty evidence' is a statement about the evidence, treated here as a stated limitation."
+    },
+    {
+      "id": "pubmed:38277195",
+      "study_design": "scoping review",
+      "participants": null, "studies": 158,
+      "population": ["knee replacement"],
+      "intervention": ["mobile"],
+      "comparator": null,
+      "outcomes": null,
+      "statistics": [],
+      "limitations_stated": false,
+      "notes": "'Of the 5960 articles, 158 ... contributed to the qualitative summary': 158 is the number included, 5960 the number screened (a trap). AMBIGUOUS: population is 'patients undergoing knee replacement' (conclusion) and the review maps technologies, not outcomes. 'limited to high-income settings' describes the technologies, not a limitation of this study."
+    },
+    {
+      "id": "pubmed:28374693",
+      "study_design": null,
+      "participants": 92, "studies": null,
+      "population": ["nonspecific neck pain"],
+      "intervention": ["manual therapy"],
+      "comparator": null,
+      "outcomes": ["pain intensity", "daily activity"],
+      "statistics": [],
+      "limitations_stated": false,
+      "notes": "'Ninety two patients' is a number word written with a space. A single-group before/after study that is not named as a trial. Effect sizes are written 'Cohen's d 1,98' (comma decimal, no equals sign): an unsupported format, not listed."
+    }
+  ]
+}

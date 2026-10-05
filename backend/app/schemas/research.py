@@ -6,6 +6,11 @@ from app.schemas.evidence import Evidence
 from app.schemas.paper import Paper
 
 
+# provider_status holds one entry per academic provider ("pubmed", "crossref") and, when a language model is
+# configured and used, one entry under this key. It describes the model stage, not retrieval.
+LLM_STATUS_KEY = "llm"
+
+
 class ResearchRequest(BaseModel):
     """What the client sends to POST /research."""
 

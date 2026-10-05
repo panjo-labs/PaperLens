@@ -1,4 +1,6 @@
 from functools import lru_cache
+from typing import Literal
+from urllib.parse import urlparse
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -28,6 +30,26 @@ class Settings(BaseSettings):
     crossref_mailto: str | None = None
     crossref_rows: int = Field(20, ge=1, le=100)
 
+    # --- Open-weight language model, reached through an OpenAI-compatible chat-completions endpoint ----------
+    # The LLM is OPTIONAL: with no LLM_BASE_URL / LLM_MODEL the app uses only the deterministic extractor.
+    # Nothing here names a vendor; point it at any host that serves an open-weight model this way.
+    llm_base_url: str | None = None  # e.g. the provider's ".../v1" URL; must be https (http only for localhost)
+    llm_model: str | None = None  # the model id as that provider spells it
+    llm_api_key: SecretStr | None = None  # sent as "Authorization: Bearer ..."; never logged
+    llm_timeout_seconds: float = Field(20.0, gt=0, le=120)  # per request
+    llm_max_output_tokens: int = Field(1500, ge=64, le=8192)
+    # "json_object" = ask for any valid JSON (works almost everywhere); "json_schema" = ask the provider to
+    # enforce our schema (only for models/providers that support strict structured outputs).
+    llm_response_format: Literal["json_object", "json_schema"] = "json_object"
+    llm_reasoning_effort: Literal["low", "medium", "high"] | None = None  # sent only if set (reasoning models)
+    llm_max_concurrency: int = Field(4, ge=1, le=16)  # simultaneous model requests
+    # Spacing between request STARTS. Low values add latency (5/s delays the 5th of 5 requests by 0.8 s), so the default is
+    # generous; lower it only if your provider's rate limit requires it (a 429 is retried once either way).
+    llm_requests_per_second: float = Field(20.0, gt=0, le=100)
+    # Only the best-ranked papers WITH an abstract are sent to the model; 0 turns the model off.
+    evidence_llm_top_n: int = Field(5, ge=0, le=50)
+    evidence_llm_time_budget_seconds: float = Field(30.0, gt=0, le=180)  # whole model stage, all papers together
+
     @field_validator("ncbi_api_key", "crossref_mailto", mode="before")
     @classmethod
     def _blank_is_none(cls, value: object) -> object:
@@ -35,6 +57,26 @@ class Settings(BaseSettings):
         if isinstance(value, str) and not value.strip():
             return None
         return value
+
+    @field_validator("llm_base_url", "llm_model", "llm_api_key", mode="before")
+    @classmethod
+    def _blank_llm_setting_is_none(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("llm_base_url")
+    @classmethod
+    def _llm_url_must_be_safe(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        parsed = urlparse(value)
+        local = parsed.hostname in ("localhost", "127.0.0.1", "::1")
+        if parsed.scheme != "https" and not (parsed.scheme == "http" and local):
+            raise ValueError("LLM_BASE_URL must use https (plain http is allowed only for localhost)")
+        if not parsed.hostname:
+            raise ValueError("LLM_BASE_URL must include a host")
+        return value.rstrip("/")
 
     @field_validator("ncbi_email", "crossref_mailto")
     @classmethod
@@ -46,6 +88,11 @@ class Settings(BaseSettings):
         if "@" not in value:
             raise ValueError("must be a contact email address")
         return value
+
+    @property
+    def llm_enabled(self) -> bool:
+        """The model is used only when an endpoint and a model are configured AND the top-N limit is above zero."""
+        return bool(self.llm_base_url and self.llm_model) and self.evidence_llm_top_n > 0
 
     @property
     def pubmed_requests_per_second(self) -> int:

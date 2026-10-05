@@ -1,14 +1,18 @@
 import asyncio
 import logging
 import time
+from collections import Counter
 from collections.abc import Callable, Sequence
 
+from app.llm.base import LLMError
 from app.providers.base import AcademicSearchProvider, ProviderError
 from app.schemas.evidence import Evidence
 from app.schemas.paper import Paper
-from app.schemas.research import ProviderStatus, ResearchResponse
+from app.schemas.research import LLM_STATUS_KEY, ProviderStatus, ResearchResponse
 from app.services.deduplicator import deduplicate
 from app.services.evidence.base import EvidenceExtractor
+from app.services.evidence.hybrid import merge_llm_evidence
+from app.services.evidence.llm_extractor import LLMEvidenceExtractor
 from app.services.query_processor import ProcessedQuery, process_question
 from app.services.ranker import rank_papers
 
@@ -31,6 +35,9 @@ class ResearchOrchestrator:
         deduplicator: Callable[[Sequence[Paper]], list[Paper]] = deduplicate,
         ranker: Callable[[str, Sequence[Paper]], list[Paper]] = rank_papers,
         evidence_extractor: EvidenceExtractor | None = None,
+        llm_extractor: LLMEvidenceExtractor | None = None,
+        evidence_llm_top_n: int = 5,
+        llm_time_budget: float | None = None,
     ) -> None:
         self._providers = list(providers)
         self._process = query_processor
@@ -39,6 +46,10 @@ class ResearchOrchestrator:
         self._deduplicate = deduplicator  # merges the same paper found by several providers
         self._rank = ranker  # orders the unique papers by relevance to the question
         self._extractor = evidence_extractor  # turns each ranked paper into structured Evidence (None = skip)
+        # Optional language model that FILLS GAPS in the deterministic evidence for the best-ranked papers only.
+        self._llm = llm_extractor
+        self._llm_top_n = evidence_llm_top_n  # how many papers (that have an abstract) may be sent to the model
+        self._llm_budget = llm_time_budget  # max seconds for the whole model stage (None = no limit)
 
     async def research(self, question: str) -> ResearchResponse:
         """Raises InvalidQueryError if the question has no searchable terms."""
@@ -76,7 +87,9 @@ class ResearchOrchestrator:
         )
 
         # Step 6: structured evidence for each ranked paper (works on data we already have: no network).
-        evidence = await self._extract_evidence(papers)
+        evidence, llm_status = await self._extract_evidence(papers)
+        if llm_status is not None:
+            statuses[LLM_STATUS_KEY] = llm_status
 
         return ResearchResponse(
             question=processed.original,
@@ -86,15 +99,73 @@ class ResearchOrchestrator:
             evidence=evidence,
         )
 
-    async def _extract_evidence(self, papers: Sequence[Paper]) -> dict[str, Evidence]:
-        """Evidence per paper id, in ranked order. A failure for one paper skips only that paper."""
+    async def _extract_evidence(self, papers: Sequence[Paper]) -> tuple[dict[str, Evidence], ProviderStatus | None]:
+        """Evidence per paper id, in ranked order, plus the status of the model stage (None if it did not run).
+
+        Every paper first gets deterministic evidence. Then, if a language model is configured, the top-N papers
+        that have an abstract are sent to it and its VERIFIED answers fill fields the rules left unavailable.
+        A failure for one paper skips only that paper; a failing model leaves the rule-based evidence untouched.
+        """
         if self._extractor is None:
-            return {}
+            return {}, None
         started = time.perf_counter()
         results = await asyncio.gather(*(self._extract_one(paper) for paper in papers))
         evidence = {paper.id: ev for paper, ev in zip(papers, results) if ev is not None}
-        logger.info("evidence for %d/%d papers in %.1f ms", len(evidence), len(papers), (time.perf_counter() - started) * 1000)
-        return evidence
+        logger.info("rule-based evidence for %d/%d papers in %.1f ms", len(evidence), len(papers), (time.perf_counter() - started) * 1000)
+
+        llm_status = await self._augment_with_llm(papers, evidence)
+        return evidence, llm_status
+
+    async def _augment_with_llm(self, papers: Sequence[Paper], evidence: dict[str, Evidence]) -> ProviderStatus | None:
+        if self._llm is None or self._llm_top_n <= 0:
+            return None
+        # Best-ranked first. Papers without an abstract are skipped: there is nothing to read, and spending a
+        # request on them would only invite the model to answer from memory.
+        targets = [p for p in papers if p.abstract and p.abstract.strip() and p.id in evidence][: self._llm_top_n]
+        if not targets:
+            return None
+
+        started = time.perf_counter()
+        tasks = {asyncio.ensure_future(self._llm.extract(paper)): paper for paper in targets}
+        done, pending = await asyncio.wait(tasks, timeout=self._llm_budget)  # all requests run concurrently
+        for task in pending:  # out of time: stop waiting for the stragglers
+            task.cancel()
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
+
+        failures: list[str] = []
+        succeeded = 0
+        for task, paper in tasks.items():
+            if task in pending:
+                failures.append("timeout")
+                continue
+            try:
+                llm_evidence = task.result()
+            except LLMError as exc:
+                failures.append(exc.kind)  # the kind only: no URL, key, prompt or raw answer is ever reported
+                continue
+            except Exception:
+                logger.exception("Unexpected error from the language model stage for %s", paper.id)
+                failures.append("unexpected error")
+                continue
+            if llm_evidence.paper_id != paper.id:
+                logger.error("Model evidence for %s was filed under %s; discarded", paper.id, llm_evidence.paper_id)
+                failures.append("mismatched paper id")
+                continue
+            evidence[paper.id], conflicts = merge_llm_evidence(evidence[paper.id], llm_evidence)
+            succeeded += 1
+            if conflicts:
+                logger.info("Model and rules disagree for %s on: %s (rule-based values kept)", paper.id, ", ".join(conflicts))
+
+        logger.info("model evidence for %d/%d papers in %.1f ms", succeeded, len(targets), (time.perf_counter() - started) * 1000)
+        if not failures:
+            return ProviderStatus(status="ok", paper_count=succeeded)
+        summary = ", ".join(f"{kind} x{count}" for kind, count in Counter(failures).most_common())
+        return ProviderStatus(
+            status="ok" if succeeded else "error",  # partly working still counts as ok, with the failures listed
+            paper_count=succeeded,
+            error=f"{len(failures)} of {len(targets)} papers failed ({summary}); rule-based evidence kept for them",
+        )
 
     async def _extract_one(self, paper: Paper) -> Evidence | None:
         try:

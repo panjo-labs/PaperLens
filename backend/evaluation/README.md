@@ -65,3 +65,24 @@ papers** to confirm that every extracted value literally occurs in the text it c
 (before any change made after seeing it) is the honest estimate: 47/64 fields correct (73%). Later holdout numbers are no longer unbiased.
 With 8-10 abstracts, differences of a few points are noise, and the expected values are one reviewer's reading: please check them.
 
+---
+
+# Language-model evidence evaluation (Slice 4)
+
+Compares the deterministic extractor with an open-weight model, on a third, separate set of papers.
+
+| File | What it is |
+|---|---|
+| `evidence_llm_holdout.json` | 10 papers drawn at random (seed 9100) excluding the 18 earlier gold papers; expected values written before any extractor ran; **nothing was adjusted using this set** |
+| `run_llm_evidence_eval.py` | Runs the model on those papers (or re-grades a saved run with `--replay`) and scores **rule-based, llm-only (after verification) and hybrid** side by side, plus hallucination counts and latency |
+| `live_smoke_llm.py` | By-hand live check: one model request, then `/research` latency with the model off vs on |
+| `llm_runs/` | Raw model answers of each run (created by the runner; no keys or endpoints are stored) |
+| `LLM_EVIDENCE_RESULTS.md` | Status and measurements |
+
+**No model has been run, so there are no model accuracy or latency numbers.** `LLM_EVIDENCE_RESULTS.md` records what was measured instead: the
+deterministic baseline on this set, the code's own overhead and concurrency behaviour against a stand-in endpoint, and the verifier's behaviour on
+synthetic hallucinations. To evaluate a real model, set `LLM_BASE_URL`, `LLM_MODEL` (and `LLM_API_KEY`) and run the two scripts; neither is part of
+the normal test suite, and both refuse to call anything if no model is configured.
+
+Hallucination is reported separately from accuracy: how often the model claimed something the paper does not state, how many such claims the
+verifier blocked, and how many leaked into evidence. A model that fills fewer fields but never leaks one is preferable to one that fills every field.

@@ -169,10 +169,22 @@ class Evidence(BaseModel):
     findings: FindingsField = Field(default_factory=FindingsField)
     limitations: ListField = Field(default_factory=ListField)
 
+    # Which fields came from a language model rather than from the deterministic rules. Empty for rule-only
+    # evidence. Every such value was still checked against the source text (see llm_extractor.py): a model's
+    # value is accepted only if it quotes the paper verbatim.
+    llm_fields: list[str] = Field(default_factory=list)
+
     @model_validator(mode="after")
     def _paper_id_is_not_blank(self) -> "Evidence":
         if not self.paper_id.strip():
             raise ValueError("paper_id must not be blank")
+        return self
+
+    @model_validator(mode="after")
+    def _llm_fields_name_real_filled_fields(self) -> "Evidence":
+        for name in self.llm_fields:
+            if name not in self.FIELD_NAMES or getattr(self, name).status is FieldStatus.UNAVAILABLE:
+                raise ValueError(f"llm_fields names {name!r}, which is not a filled evidence field")
         return self
 
     FIELD_NAMES: ClassVar[tuple[str, ...]] = (

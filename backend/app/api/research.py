@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from app.schemas.research import ResearchRequest, ResearchResponse
+from app.schemas.research import LLM_STATUS_KEY, ResearchRequest, ResearchResponse
 from app.services.orchestrator import ResearchOrchestrator
 from app.services.query_processor import InvalidQueryError
 
@@ -30,7 +30,9 @@ async def research(
         # Valid JSON, but nothing searchable in it (e.g. "What is it?").
         raise HTTPException(status_code=422, detail=str(exc)) from None
 
-    statuses = result.provider_status.values()
+    # Only RETRIEVAL providers decide between 200 and 502: a failing language model never turns a successful
+    # search into an error (the papers and their rule-based evidence are still returned).
+    statuses = [status for key, status in result.provider_status.items() if key != LLM_STATUS_KEY]
     if statuses and all(s.status == "error" for s in statuses):
         # Every provider failed -> 502 ("bad gateway") so an outage isn't hidden as an empty 200.
         # Same body shape, so clients can still read per-provider errors.
