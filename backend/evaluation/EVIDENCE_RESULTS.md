@@ -60,7 +60,7 @@ Values that do NOT occur in the text they cite: **0**
 | Field | stated | inferred (title) | unavailable |
 |---|--:|--:|--:|
 | study_design | 156 (59%) | 14 | 93 (35%) |
-| population | 133 (51%) | 31 | 99 (38%) |
+| population | 132 (50%) | 31 | 100 (38%) |
 | sample_size | 119 (45%) | 0 | 144 (55%) |
 | intervention | 159 (60%) | 0 | 104 (40%) |
 | comparator | 71 (27%) | 0 | 192 (73%) |
@@ -69,8 +69,8 @@ Values that do NOT occur in the text they cite: **0**
 | limitations | 20 (8%) | 0 | 243 (92%) |
 
 ### Latency (pure extraction, no network)
-* gold set: mean 3.76 ms/paper, median 3.77, p95 4.51, max 5.85 ms
-* all 389 snapshot papers: mean 3.10 ms/paper, median 3.62, p95 7.58, max 13.31 ms
+* gold set: mean 4.97 ms/paper, median 4.94, p95 6.26, max 8.16 ms
+* all 389 snapshot papers: mean 4.01 ms/paper, median 4.30, p95 8.82, max 16.89 ms
 
 ## Holdout set (fixes were made after its first measurement)
 
@@ -112,7 +112,7 @@ Values that do NOT occur in the text they cite: **0**
 | Field | stated | inferred (title) | unavailable |
 |---|--:|--:|--:|
 | study_design | 156 (59%) | 14 | 93 (35%) |
-| population | 133 (51%) | 31 | 99 (38%) |
+| population | 132 (50%) | 31 | 100 (38%) |
 | sample_size | 119 (45%) | 0 | 144 (55%) |
 | intervention | 159 (60%) | 0 | 104 (40%) |
 | comparator | 71 (27%) | 0 | 192 (73%) |
@@ -121,6 +121,6 @@ Values that do NOT occur in the text they cite: **0**
 | limitations | 20 (8%) | 0 | 243 (92%) |
 
 ### Latency (pure extraction, no network)
-* gold set: mean 4.86 ms/paper, median 5.22, p95 6.70, max 7.44 ms
-* all 389 snapshot papers: mean 3.12 ms/paper, median 3.41, p95 6.59, max 13.76 ms
+* gold set: mean 6.08 ms/paper, median 6.48, p95 9.01, max 9.26 ms
+* all 389 snapshot papers: mean 4.04 ms/paper, median 4.43, p95 9.12, max 17.24 ms
 

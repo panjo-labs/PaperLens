@@ -576,3 +576,26 @@ def test_a_question_mark_from_a_title_is_not_kept_in_an_inferred_value():
     ev = extract(None, title="Is CBT effective in individuals with chronic pain?")
     assert ev.population.value == "individuals with chronic pain"
     assert ev.population.status is FieldStatus.INFERRED
+
+
+# --- numbers with thousands separators (a real bug: "1,422 articles" was read as 422) ---------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "studies", "participants"),
+    [
+        ("RESULTS: A total of 1,422 articles on rehabilitation were identified and included.", 1422, None),
+        ("RESULTS: 2,485 trials were included.", 2485, None),
+        ("RESULTS: 422 articles were identified and included.", 422, None),
+        ("METHODS: 12,345 patients were recruited.", None, 12345),
+        ("METHODS: 1,234 patients were recruited.", None, 1234),
+    ],
+)
+def test_a_number_with_a_thousands_separator_is_read_whole_never_from_its_tail(text, studies, participants):
+    ev = extract(text)
+    assert (ev.sample_size.studies, ev.sample_size.participants) == (studies, participants)
+
+
+@pytest.mark.parametrize("text", ["RESULTS: A rate of 2.5 patients per ward was recorded.", "METHODS: Version 3,5 patients"])
+def test_the_tail_of_a_decimal_is_not_a_count(text):
+    assert extract(text).sample_size.participants is None

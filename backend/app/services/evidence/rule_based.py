@@ -156,8 +156,9 @@ def _first_match(candidates: Candidates, pattern: re.Pattern[str]) -> SourceSpan
 def _detect_review(candidates: Candidates, sections: Sequence[str | None]) -> tuple[str, list[SourceSpan]] | None:
     """Systematic review / meta-analysis, judged from wording about searching or pooling studies."""
     systematic = _first_match(candidates, _SYSTEMATIC) or _first_match(candidates, _SEARCHED)
-    if systematic is None and candidates and any((s or "").upper().startswith(_REVIEW_SECTIONS) for s in sections):
-        systematic = candidates[0][1]  # a "SEARCH METHODS" section can only belong to a review
+    if systematic is None:
+        # A "SEARCH METHODS" section can only belong to a review. Cite THAT section's sentence, not some arbitrary one.
+        systematic = next((span for _, span in candidates if (span.section or "").upper().startswith(_REVIEW_SECTIONS)), None)
     meta = _first_match(candidates, _META)
     if systematic and meta:
         return "systematic review with meta-analysis", [systematic] if systematic is meta else [systematic, meta]
@@ -374,7 +375,7 @@ def _extract_outcomes(sentences: list[Sentence]) -> ListField:
 
 _PEOPLE = r"(?:participants|patients|subjects|individuals|adults|people|volunteers|women|men|children|adolescents|students|athletes|players|respondents|workers|nurses|older adults)"
 _N_EQUALS = re.compile(r"\bn\s*=\s*(?P<n>\d[\d,]*)", _I)
-_N_PEOPLE = re.compile(r"\b(?P<n>\d{1,3}(?:,\d{3})+|\d+)\s+(?!(?:million|billion|thousand)\b)(?:[\w'-]+\s+){0,2}?" + _PEOPLE + r"\b", _I)
+_N_PEOPLE = re.compile(r"(?<![\d,.])(?P<n>\d{1,3}(?:,\d{3})+|\d+)\s+(?!(?:million|billion|thousand)\b)(?:[\w'-]+\s+){0,2}?" + _PEOPLE + r"\b", _I)
 # A sentence has to talk about recruiting / studying people before a number in it can be the sample size.
 _SAMPLE_CUE = re.compile(
     r"\b(?:included|includes|enrolled|recruited|randomi[sz]ed|randomly|allocated|assigned|participated|sample|total|studied|tested|examined|evaluated|analy[sz]ed|n\s*=)\b",
@@ -384,7 +385,7 @@ _SAMPLE_CUE = re.compile(
 _SUBSET = re.compile(r"^\s*(?:\w+\s+){0,2}?(?:completed|screened|assessed|qualified|dropped|finished|excluded|withdrew|lost|interested|eligible|declined|refused)\b", _I)
 _PER_GROUP = re.compile(r"^\s*(?:\w+\s+){0,3}?(?:per|in each|each)\s+(?:group|arm)\b|^\s*each\b", _I)
 _ENROLMENT = re.compile(r"\btotal of\b|\bin total\b|\boverall\b|\b(?:were|was)\s+(?:randomi[sz]ed|randomly|enrolled|recruited|included|analy[sz]ed|assigned|allocated)\b|\b(?:enrolled|recruited|randomi[sz]ed)\b", _I)
-_N_STUDIES = re.compile(r"\b(?P<n>\d+)\s+(?:[\w'-]+\s+){0,3}?(?:studies|trials|RCTs|articles|publications|papers|reports)\b", _I)
+_N_STUDIES = re.compile(r"(?<![\d,.])(?P<n>\d{1,3}(?:,\d{3})+|\d+)\s+(?:[\w'-]+\s+){0,3}?(?:studies|trials|RCTs|articles|publications|papers|reports)\b", _I)
 _INCLUDED = re.compile(r"\b(?:included|identified|met|eligible|comprising|comprised|retrieved|selected|reviewed)\b", _I)
 
 

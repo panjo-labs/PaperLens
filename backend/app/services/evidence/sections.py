@@ -17,7 +17,12 @@ from dataclasses import dataclass
 _LABEL = re.compile(r"^([A-Z][A-Za-z0-9 /&,'’-]{1,60}?):+[ \t]+")
 
 # A sentence boundary: end punctuation, whitespace, then something that can start a sentence.
-_BOUNDARY = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9(\[\"'“])")
+_BOUNDARY = re.compile(
+    r"(?<=[.!?])\s+(?=[A-Z0-9(\[\"'“])"
+    # Some abstracts omit the space after a full stop ("...criteria.For acute pain..."): also split where a full stop
+    # follows at least three lowercase letters and is directly followed by a capital + lowercase ("criteria.For").
+    r"|(?<=[a-z]{3}[.!?])(?=[A-Z][a-z])"
+)
 
 # Words after which a full stop is NOT the end of a sentence ("vs. placebo", "e.g. Pilates").
 _ABBREVIATIONS = frozenset({"vs", "e.g", "i.e", "al", "approx", "no", "fig", "ca", "cf", "dr", "mr", "ms", "st", "inc"})

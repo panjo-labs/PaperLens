@@ -90,3 +90,20 @@ def test_offsets_hold_for_every_real_abstract_in_the_snapshot():
                     for s in split_sentences(paper["abstract"]):
                         assert paper["abstract"][s.start : s.end] == s.text
     assert checked > 200
+
+
+def test_a_missing_space_after_a_full_stop_still_splits_sentences():
+    # seen in a real Cochrane abstract: "...inclusion criteria.For acute neck pain only..."
+    abstract = "RESULTS: Twenty-seven trials met our inclusion criteria.For acute neck pain only, no evidence was found."
+    sentences = split_sentences(abstract)
+
+    assert [s.text for s in sentences] == [
+        "Twenty-seven trials met our inclusion criteria.",
+        "For acute neck pain only, no evidence was found.",
+    ]
+    assert all(abstract[s.start : s.end] == s.text for s in sentences)
+
+
+@pytest.mark.parametrize("text", ["We compared Pilates vs.Control groups.", "Measured in e.g.Pilates.", "Edited by Dr.Smith et al.Jones.", "A value of 0.5Gy was used."])
+def test_the_no_space_rule_does_not_split_abbreviations_or_decimals(text):
+    assert len(split_sentences(text)) == 1
