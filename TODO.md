@@ -13,15 +13,16 @@ Design lives in `ARCHITECTURE.md`; requirements in `PROJECT_SPEC.md`; measured r
 - [x] **Slice 4 (code and tests)** - open-weight model integration for evidence extraction: `LLMProvider` abstraction and
       `OpenWeightLLMProvider` (OpenAI-compatible, vendor-agnostic), quote-verified `LLMEvidenceExtractor`, "fill the gaps" hybrid merge,
       `EVIDENCE_LLM_TOP_N` limit, graceful failure with `provider_status["llm"]`, model-vs-rules evaluation harness, live smoke script.
-      **The model has not been run** (no credentials were available): see the first item under "Next".
+      **Evaluated live once** (2026-12-24, `gpt-oss-20b` on Groq free tier, 10 held-out papers): hybrid 69/80 (86%) vs rules 62/80 (78%),
+      but 4 fabricated values vs 0. See `backend/evaluation/LLM_EVIDENCE_RESULTS.md`.
 
 ## Next
 
-- [ ] **Run the Slice 4 model evaluation (blocks any claim about the model).** Put `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` in `backend/.env`
-      (recommended first choice: `openai/gpt-oss-20b` on Groq, see `ARCHITECTURE.md` 16.1), then from `backend/`:
-      `python evaluation/run_llm_evidence_eval.py --write` and `python evaluation/live_smoke_llm.py`. Record the model's accuracy, its
-      hallucination/verification numbers, per-paper latency and `/research` latency, and decide from them: the merge policy ("fill the gaps"
-      vs "model wins"), the default `EVIDENCE_LLM_TOP_N` (5 is a guess), whether to batch papers into one prompt, and `LLM_REASONING_EFFORT`.
+- [x] **Run the Slice 4 model evaluation** (done 2026-12-24; results in `backend/evaluation/LLM_EVIDENCE_RESULTS.md`, `ARCHITECTURE.md` 16.6).
+- [ ] **Decide whether the model may add values at all, given 4 fabricated values in 10 papers** (verbatim misreads the verifier accepts;
+      rules alone fabricated none). Options: keep it opt-in as now; restrict it to fields where misreads were not seen; or add semantic checks
+      (participants quote must name people, population must not be a whole sentence, no outcomes for scoping reviews). Any verifier change must
+      be measured on a **new** gold set: `evidence_llm_holdout.json` has now been seen.
 - [ ] **Slice 5** - cited synthesis written by the model, citation validation (cite only retrieved papers; reject unknown ids)
 - [ ] Study comparison, contradiction detection, research-gap detection (spec section 4.8 / 5), on top of `Evidence`
 - [ ] SSE streaming of the generated answer; React/Next.js frontend; Render deployment
@@ -30,14 +31,17 @@ Design lives in `ARCHITECTURE.md`; requirements in `PROJECT_SPEC.md`; measured r
 ## Known issues and decisions to revisit
 
 ### Language model (Slice 4)
-- [ ] **Accuracy, hallucination rate and latency of the model are unmeasured** (`evaluation/LLM_EVIDENCE_RESULTS.md` states this). Do not quote any
-      model number until the run above is done; the held-out set is only 10 papers, so differences of a few points are noise.
-- [ ] The model recommendation comes from provider documentation read on the day it was written, not from testing. Verify the model id, strict
-      schema support, limits and prices before relying on them; `LLM_RESPONSE_FORMAT=json_schema` has never been exercised against a real host.
-- [ ] `gpt-oss-20b` is a reasoning model: check whether `LLM_REASONING_EFFORT=low` is accepted by the host and how it changes latency and quality.
-- [ ] Hosted free tiers rate-limit; if requests-per-minute binds, consider batching several papers per prompt (not implemented, not measured).
-- [ ] The verifier is deliberately strict (a quote must exist verbatim; a value must sit inside its quote). That protects against fabrication but
-      may reject honest answers a real model phrases loosely; the rejection reasons in the run report show how often.
+- [ ] Accuracy was measured on only 10 papers (differences of a few fields are noise); one model, one host, `json_object` only.
+      `LLM_RESPONSE_FORMAT=json_schema` has never been exercised against a real host.
+- [x] `LLM_REASONING_EFFORT=low` is accepted by Groq and **required** for gpt-oss: without it answers were cut off at 1,500 tokens.
+      Median latency at `low`: 1.11 s per request. Effect of `medium`/`high` on quality was not measured.
+- [ ] **Top-N = 5 exceeds Groq's free tier** (8,000 tokens/minute; a paper costs about 1,770 tokens): 3 of 5 papers were rate-limited on every live
+      `/research` run, adding 3 to 8 s for 2 model answers. The default was not changed because a paid tier was not measured. Batching would not
+      help: the limit is on tokens, not requests. Also 100 requests per day, so the free tier cannot serve real traffic.
+- [ ] The evaluation runner's per-paper latency includes time spent waiting in the rate limiter (it read 30 s in a throttled run); time only the
+      HTTP call if that number is to be quoted.
+- [ ] The verifier rejected 15 of 63 model values in the real run (reasons in the report); the rejected ones were not individually audited, so
+      how many were honest answers rejected for loose phrasing is unknown.
 - [ ] Single-digit number words ("five trials") and values spread over several sentences are still missed by the rules; the model may fill them.
 - [ ] The model stage adds one request per top-N paper at the end of `/research`; its latency is on the critical path (concurrent, but still after retrieval).
 

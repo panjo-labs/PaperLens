@@ -10,7 +10,7 @@ This document is the design. See `TODO.md` for what is still to do, and `backend
 | 2A | Crossref provider; providers searched concurrently; graceful per-provider failure | done |
 | 2B | Deduplication and lexical ranking; provider rank preserved (`provider_ranks`) | done (ranking is a documented baseline) |
 | 3 | Structured evidence extraction (rule-based, no LLM) | done (see section 13) |
-| 4 | Open-weight model for evidence extraction: `LLMProvider` abstraction, verified model extraction, hybrid merge, top-N limit | **code complete and tested with mocks; the model itself has NOT been run or evaluated** (see 16.6) |
+| 4 | Open-weight model for evidence extraction: `LLMProvider` abstraction, verified model extraction, hybrid merge, top-N limit | **code complete; evaluated live once** with `gpt-oss-20b` on Groq's free tier on 10 held-out papers (see 16.6) |
 | 5 | Cited synthesis, citation validation, comparison / gaps / contradictions | not started |
 
 The implemented pipeline today:
@@ -632,22 +632,22 @@ Academic sources are the source of truth.
 | **Why not run it ourselves** | The spec lists self-hosting an LLM as a non-goal and the task excludes hosting a large model on Render; the application only makes HTTPS calls |
 | **Dependencies added** | none (the existing `httpx` is used; no vendor SDK) |
 
-**This is a recommendation based on the providers' documentation, not on measurements: the model has not been run in this project (16.6).**
-The facts below were read from Groq's and Hugging Face's pages on the date of writing and may change; verify them before depending on them.
+The choice was made from the providers' documentation; it was then run once on the held-out set (16.6). Facts marked "listed" were read
+from Groq's and Hugging Face's pages when this was written and may change.
 
 Rationale, in order of the stated priorities:
 
 1. **Structured JSON output.** Groq's documentation lists only three hosted models with *strict* (constrained-decoding) JSON-schema output,
    and this is the smallest. Smaller models such as Llama 8B offer only "valid JSON" mode, with no schema enforcement.
-2. **Low latency.** Groq lists it at roughly 1,000 tokens per second, so a 400-token answer should take well under a second of generation.
-   (Not measured here.) The model supports low/medium/high reasoning effort; `LLM_REASONING_EFFORT=low` is available to cut reasoning time.
-3. **Cost.** Listed at $0.075 per million input tokens and $0.30 per million output tokens. A paper is about 770 prompt tokens, so
-   top-N = 5 costs roughly a thousandth of a dollar per request (an estimate from those list prices).
+2. **Low latency.** Listed at roughly 1,000 tokens per second. **Measured:** median 1.11 s per request (6 papers, `reasoning_effort=low`).
+3. **Cost.** Listed at $0.075 per million input tokens and $0.30 per million output tokens. **Measured** use is about 1,170 prompt and
+   600 completion tokens per paper, so top-N = 5 costs roughly a thousandth of a dollar per request (an estimate from those list prices).
 4. **Open-weight, Apache 2.0**, so no usage-restriction questions of the kind some community licences raise.
 5. **Compatible with Render and a small footprint:** nothing runs locally.
 
-Caveats: it is a *reasoning* model (extra hidden tokens, hence the effort setting); the host may rate-limit free usage; and quality for
-extraction is unmeasured. **Replacing it is a configuration change**, not a code change: any open-weight model behind an
+Caveats, both measured: it is a *reasoning* model, and at the default effort its hidden reasoning used the whole 1,500-token output budget
+on some papers (answers cut off and refused), so **set `LLM_REASONING_EFFORT=low`**; and Groq's free tier allows 8,000 tokens per minute and
+100 requests (daily, judging by the reset time), which top-N = 5 exceeds (16.6). **Replacing it is a configuration change**, not a code change: any open-weight model behind an
 OpenAI-compatible chat-completions endpoint (another host, or a vLLM/Ollama server for development) works by setting `LLM_BASE_URL` and
 `LLM_MODEL`. If a model lacks strict schema output, leave `LLM_RESPONSE_FORMAT=json_object` (the default): correctness does not depend on it,
 because every answer is verified (16.3).
@@ -661,8 +661,8 @@ All through environment variables (`app/config.py`); no secret is ever in code o
 | `LLM_BASE_URL` | unset | OpenAI-compatible base URL. Must be `https` (plain `http` only for localhost) |
 | `LLM_MODEL` | unset | model id as the host spells it |
 | `LLM_API_KEY` | unset | sent as a bearer token; never logged or returned |
-| `LLM_RESPONSE_FORMAT` | `json_object` | `json_schema` asks the host to enforce our schema (recommended for gpt-oss) |
-| `LLM_REASONING_EFFORT` | unset | `low` / `medium` / `high`, sent only if set |
+| `LLM_RESPONSE_FORMAT` | `json_object` | `json_schema` asks the host to enforce our schema (never run against a real host; the measured run used `json_object`) |
+| `LLM_REASONING_EFFORT` | unset | `low` / `medium` / `high`, sent only if set; **use `low` for gpt-oss** (unset caused cut-off answers, 16.6) |
 | `LLM_TIMEOUT_SECONDS` | 20 | per model request |
 | `EVIDENCE_LLM_TIME_BUDGET_SECONDS` | 30 | the whole model stage, all papers together |
 | `EVIDENCE_LLM_TOP_N` | **5** | how many top-ranked papers *with an abstract* go to the model; **0 turns the model off** |
@@ -689,8 +689,11 @@ A model's answer is never trusted. `app/services/evidence/llm_extractor.py` work
   sentence by the same code as the rule-based extractor. Unexpected keys are ignored; invalid JSON, a non-object or a truncated answer is a
   `bad_response` error for that paper only.
 
-So a hallucinating model can only cost recall: it cannot put a false value into `Evidence`. Tests prove this against 16 kinds of simulated
-fabrication, and show a faithful simulated model is not wrongly rejected on any of the 263 real snapshot abstracts that have text.
+So a model cannot put **invented text** into `Evidence`: tests show this against 16 kinds of simulated fabrication, a faithful simulated
+model is not wrongly rejected on any of the 263 snapshot abstracts, and the real run accepted no invented value. **The verifier cannot catch a
+misread:** it checks that a value comes from its quote, not that the value answers the field. In the real run 4 such values got through
+(an article count taken as participants, a whole sentence as a population, technology functions as outcomes, and a debatable intervention;
+16.6).
 
 Request format (`POST {base}/chat/completions`): `{"model", "messages": [system, user], "temperature": 0, "max_tokens", "response_format":
 {"type": "json_schema", "json_schema": {"name": "paper_evidence", "strict": true, "schema": ...}} or {"type": "json_object"}, "reasoning_effort"?}`.
@@ -710,7 +713,7 @@ strict structured-output modes demand; a test enforces that. The model's answer 
 
 One request per paper (not one batched prompt) was chosen so that a failure or a bad answer affects one paper, every quote is checked against
 one abstract, and wall-clock time is one request's latency rather than the sum. Batching would cut the request count but was **not**
-implemented or measured, because without a real model there is no data to justify it. Revisit if the host's request-per-minute limit binds.
+implemented or measured. On Groq's free tier the binding limit is **tokens** per minute, not requests, so batching would not lift it.
 
 ### 16.5 Failure behaviour
 
@@ -724,16 +727,29 @@ implemented or measured, because without a real model there is no data to justif
 
 ### 16.6 Latency and evaluation: what is and is not known
 
-**Not measured: the model's own latency and accuracy.** No credentials for a hosted model, and no local inference server, were available
-while building this slice, so nothing was run against a real model. `backend/evaluation/LLM_EVIDENCE_RESULTS.md` says so and gives the exact
-commands to produce the numbers (`run_llm_evidence_eval.py`, `live_smoke_llm.py`).
+Measured on 2026-12-24 with `openai/gpt-oss-20b` on Groq's free tier, `json_object`, `reasoning_effort=low`, on the 10-paper held-out set
+(`evidence_llm_holdout.json`, read before anything ran, never tuned on). Full detail: `backend/evaluation/LLM_EVIDENCE_RESULTS.md`.
 
-**Measured** (against a local stand-in endpoint with simulated delay, plus real PubMed/Crossref): the code adds **about 2 ms per paper**
-(prompt, parsing, verification); concurrency works (five 1 s requests add about 1-2 s to `/research`, versus about 5 s sequentially); and the
-default request spacing had to be loosened from 5 to 20 per second because it cost 0.9 s. These say nothing about a real model's speed.
+| | rule-based | model alone (verified) | hybrid (rules first, model fills gaps) |
+|---|--:|--:|--:|
+| fields correct | 62/80 (78%) | 64/80 (80%) | **69/80 (86%)** |
+| wrong | 4 | | 5 |
+| fabricated (value where the paper states none) | **0** | | **4** |
 
-A 10-paper held-out set for model-vs-rules comparison exists (`evidence_llm_holdout.json`, read before anything ran). On it the **deterministic**
-extractor scores 62/80 fields (78%) with no fabrication. The comparison with a model is pending a real run.
+* **Grounding:** 63 values returned, 48 verified, 15 rejected. Of 13 claims on fields the paper does not state, 9 were blocked and 4 leaked,
+  all verbatim misreads (16.3). The hybrid's +7 is 11 correct gap fills minus those 4.
+* **Merge policy:** where rules and model both answered, rules were right and model wrong 2 times, the reverse 3 times (of 25). Too few to
+  justify changing "rules win"; the policy is unchanged.
+* **Latency:** one request takes a median of **1.11 s** (n = 6). The code itself adds about 2 ms per paper (stand-in measurement).
+* **Top-N = 5 does not fit the free tier:** a paper costs about 1,770 tokens, five about 8,850, over the 8,000-per-minute limit. In live
+  `/research` runs (2 questions x 2), **3 of 5 papers were rate-limited every time**; the stage degraded as designed (status `ok`, failures
+  listed, rule-based evidence kept, retrieval unaffected) but added **+2.8 s and +7.9 s** (medians) for 2 model answers per request.
+  A paid tier was not measured, so the default was not changed.
+* **Default settings failed outright:** without `reasoning_effort=low` and with 4 concurrent requests, all 10 evaluation calls failed
+  (6 rate-limited, 2 `bad_request`, 2 `bad_response`; the one replayed was an answer cut off at the 1,500-token limit). Nothing reached the evidence; the hybrid equalled the rules.
+
+**Not measured:** `LLM_RESPONSE_FORMAT=json_schema`, other models or hosts, a paid tier's limits, and accuracy on more than 10 papers
+(differences of a few fields are noise at this size).
 
 ---
 

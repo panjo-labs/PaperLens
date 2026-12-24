@@ -1,0 +1,11 @@
+{"_meta": {"model": "openai/gpt-oss-20b", "response_format": "json_object", "reasoning_effort": null, "gold": "evidence_llm_holdout.json", "concurrency": 4, "wall_seconds": 12.820520799956284, "recorded_at": "20261224T181527Z"}}
+{"id": "crossref:10.1111/j.1551-6709.2009.01032.x", "text": null, "error": "bad_request", "model": null, "prompt_tokens": null, "completion_tokens": null, "latency_ms": 2358.548200048972}
+{"id": "pubmed:35742298", "text": null, "error": "bad_response", "model": null, "prompt_tokens": null, "completion_tokens": null, "latency_ms": 2263.1715000024997}
+{"id": "pubmed:16416332", "text": null, "error": "bad_response", "model": null, "prompt_tokens": null, "completion_tokens": null, "latency_ms": 2262.1190000209026}
+{"id": "crossref:10.3390/nu15173749", "text": null, "error": "bad_request", "model": null, "prompt_tokens": null, "completion_tokens": null, "latency_ms": 2265.054000017699}
+{"id": "pubmed:23088702", "text": null, "error": "rate_limited", "model": null, "prompt_tokens": null, "completion_tokens": null, "latency_ms": 5174.267099995632}
+{"id": "pubmed:28697785", "text": null, "error": "rate_limited", "model": null, "prompt_tokens": null, "completion_tokens": null, "latency_ms": 5264.534400019329}
+{"id": "crossref:10.18231/j.ijcbr.2021.054", "text": null, "error": "rate_limited", "model": null, "prompt_tokens": null, "completion_tokens": null, "latency_ms": 5298.367900017183}
+{"id": "pubmed:40019107", "text": null, "error": "rate_limited", "model": null, "prompt_tokens": null, "completion_tokens": null, "latency_ms": 5326.096799981315}
+{"id": "pubmed:38277195", "text": null, "error": "rate_limited", "model": null, "prompt_tokens": null, "completion_tokens": null, "latency_ms": 5364.6661000093445}
+{"id": "pubmed:28374693", "text": null, "error": "rate_limited", "model": null, "prompt_tokens": null, "completion_tokens": null, "latency_ms": 3534.8035999923013}

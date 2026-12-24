@@ -269,6 +269,13 @@ HISTORY = """## How to read these numbers
 Only the 73% is an honest estimate for new papers. The "current" tables show the extractor has not regressed
 and how it behaves now, but they are optimistic. Ten abstracts per set is a tiny sample; treat differences of
 a few points as noise. A fresh, unseen set is needed before quoting a new accuracy figure.
+
+## Rule-based vs open-weight model (Slice 4, never-tuned set)
+
+On `evidence_llm_holdout.json` (10 papers, read before any extractor ran, never tuned on), measured 2026-12-24 with
+`openai/gpt-oss-20b` on Groq (`reasoning_effort=low`): rule-based **62/80 (78%), 0 fabricated**; model alone, after
+verification, 64/80 (80%); hybrid (rules first, model fills gaps) **69/80 (86%), 4 fabricated**. The 4 are verbatim text
+from the paper that the verifier accepted but that does not answer the field. Details: `LLM_EVIDENCE_RESULTS.md`.
 """
 
 

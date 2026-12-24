@@ -2,7 +2,7 @@
 
 Persistent context for future Claude Code sessions. It was written by inspecting the repository (code, tests, docs, evaluation
 files, git), not from conversation memory. If this file and the code disagree, **the code wins**: verify, then fix this file.
-Snapshot date: 2026-10-05 (Slice 4 code written, uncommitted). Detailed designs live in `ARCHITECTURE.md`; open issues in `TODO.md`; requirements in `PROJECT_SPEC.md`.
+Snapshot date: 2026-12-24 (Slice 4 committed locally and evaluated live once; the evaluation's doc updates are uncommitted). Detailed designs live in `ARCHITECTURE.md`; open issues in `TODO.md`; requirements in `PROJECT_SPEC.md`.
 
 ## 1. Project identity
 
@@ -15,8 +15,8 @@ Snapshot date: 2026-10-05 (Slice 4 code written, uncommitted). Detailed designs 
   academic research with strong early support for health/physiotherapy literature; the architecture must stay domain-agnostic.
 - **Core principle (spec section 2): evidence first.** Every substantive claim must trace to retrieved evidence. Prefer "insufficient
   evidence" over a confident unsupported answer. Never fabricate papers, citations, DOIs, findings, statistics, authors or gaps.
-- **Current development objective:** Slice 4 (open-weight model for evidence extraction) is written and tested with mocks but **the model has never
-  been run**; the next real step is evaluating it with credentials the user supplies (see section 10).
+- **Current development objective:** Slice 4 (open-weight model for evidence extraction) is built and was **evaluated live once** (section 6);
+  the open decision is whether the model may add values at all, given it added 4 fabricated values on 10 papers (see section 10).
 
 ## 2. Current architecture (as implemented)
 
@@ -81,7 +81,7 @@ Commits are on `main` (see section 11). Hashes verified with `git log`.
 ### Slice 3: evidence extraction (commit `75cb424`, pushed; see section 5)
 - Also committed separately: `7cad0af` fixes Crossref abstracts whose paragraph tags were entity-encoded (`&lt;p&gt;`).
 
-### Slice 4: open-weight model for evidence extraction (UNCOMMITTED; see sections 5 and 6)
+### Slice 4: open-weight model for evidence extraction (commits `faeaeed`, `5413b18`, `4a8952a`, not pushed; see sections 5 and 6)
 - **Built:** `app/llm/` (`LLMProvider` protocol, `LLMError` kinds, `OpenWeightLLMProvider` for any OpenAI-compatible chat-completions endpoint);
   `app/services/evidence/llm_extractor.py` (prompt, strict JSON schema, **quote-based verification**); `hybrid.py` ("fill the gaps" merge);
   orchestrator stage for the top-N papers with abstracts; `provider_status["llm"]`; settings (`LLM_*`, `EVIDENCE_LLM_TOP_N`);
@@ -91,7 +91,7 @@ Commits are on `main` (see section 11). Hashes verified with `git log`.
   not batched; defaults top-N 5, model timeout 20 s, stage budget 30 s, 20 requests/s spacing; the model stage is optional and off unless configured.
 - **Verified by:** mocked-HTTP provider tests, a hallucinating-model simulation (16 kinds of fabrication, all rejected), a faithful-model replay over all 263 snapshot abstracts
   with text (0 wrongful rejections), pipeline and API tests with a mocked endpoint, and a live run of the real pipeline against a lying stand-in endpoint (75 records, all identical
-  to rules-only). **Not verified: any real model's accuracy, hallucination rate or latency.**
+  to rules-only). **Measured live on 2026-12-24** (section 6): hybrid 69/80 vs rules 62/80, 4 fabricated vs 0; median 1.11 s per request.
 - **Slice 3 bugs found and fixed on the way:** "1,422 articles" was read as 422; sentences with no space after the full stop did not split; a review's design inferred from a section
   heading cited the wrong sentence. Request spacing default raised from 5 to 20 per second (it cost 0.9 s).
 
@@ -99,7 +99,8 @@ Commits are on `main` (see section 11). Hashes verified with `git log`.
 
 - **Works (verified by tests and live runs):** the full pipeline above through `POST /research`, including evidence. A live run on four questions returned
   evidence for every paper, with ids/order consistent with `papers`, in about 3.3-4.1 s per request.
-- **Tests:** **740 tests collected** (`pytest --collect-only`); the last full runs all passed (740 passed in about 50 s; see section 10 for the repeat-run result).
+- **Tests:** **740 tests collected**; 740 passed on 5 repeat runs (2026-10) and again on 2026-12-24 after the local packages were upgraded (FastAPI 0.141, Starlette 1.6).
+  On 2026-12-24 `defusedxml`, `pytest-asyncio` and `respx` were missing from the local Python and were reinstalled from the project's declared dependencies.
   By file: evidence_extractor 120, llm_extractor 82, crossref_parser 78, llm_provider 68, deduplicator 49, pubmed_provider 41, llm_pipeline 36, ranker 30, pubmed_parser 30,
   crossref_provider 25, evidence_schema 24, evidence_evaluation 19, query_processor 18, orchestrator 18, evidence_pipeline 18, provider_rank_preservation 17, abstract_sections 17,
   research_integration 16, research_api 11, llm_evaluation 10, pipeline_performance 5, evaluation_dataset 5, rate_limit 3.
@@ -153,13 +154,16 @@ Commits are on `main` (see section 11). Hashes verified with `git log`.
 - **Known accuracy limits:** indirect or abbreviation-defined wording, single-digit number words, ambiguous totals (screened/randomized/analysed), a design only named in the title.
   Expected values are one reviewer's reading (an AI assistant); they have not been independently reviewed. A fresh unseen set is needed before quoting a new accuracy.
 
-## 6. Open-weight model (Slice 4: implemented, NOT yet evaluated)
+## 6. Open-weight model (Slice 4: implemented, evaluated once on 10 papers)
 
 Sources: `PROJECT_SPEC.md` (4.7, 6, 7), `ARCHITECTURE.md` sections 15-16, the code in `app/llm/` and `app/services/evidence/llm_extractor.py`.
 
-- **Status:** the integration is written and tested **with mocks only**. No real model has ever been called from this project: no credentials or local inference server were available, so
-  there are **no measured accuracy, hallucination or latency numbers for any model** (`evaluation/LLM_EVIDENCE_RESULTS.md` says so). Never state or imply otherwise.
-- **Recommended (not yet tested) model:** `openai/gpt-oss-20b` (open-weight, Apache 2.0) on Groq, `LLM_BASE_URL=https://api.groq.com/openai/v1`, from provider documentation read on the day of writing.
+- **Measured (2026-12-24, `openai/gpt-oss-20b` on Groq free tier, `json_object`, `reasoning_effort=low`, 10 never-tuned papers; `evaluation/LLM_EVIDENCE_RESULTS.md`):**
+  rules 62/80 (78%, 0 fabricated); model alone 64/80; hybrid **69/80 (86%), 4 fabricated**. The verifier blocked all invented text (15 of 63 values rejected) but accepted
+  4 verbatim **misreads** (article count as participants, a sentence as population, technology functions as outcomes, a debatable intervention). Median 1.11 s per request.
+  Without `reasoning_effort=low` answers were cut off at 1,500 tokens; top-N 5 exceeds the free tier's 8,000 tokens/minute (3 of 5 papers rate-limited per `/research`).
+  The holdout has now been seen: verifier changes need a new gold set. `json_schema`, other models and paid tiers are unmeasured.
+- **Model in use:** `openai/gpt-oss-20b` (open-weight, Apache 2.0) on Groq, `LLM_BASE_URL=https://api.groq.com/openai/v1`; set `LLM_REASONING_EFFORT=low`.
   Replacing it is a settings change; any open-weight model behind an OpenAI-compatible chat-completions endpoint works. The spec lists *self-hosting* an LLM as a non-goal, so use hosted inference.
 - **Where it enters:** after rule-based evidence exists for every paper, the top `EVIDENCE_LLM_TOP_N` papers that have an abstract are sent (one concurrent request each). `LLMProvider` is the only thing
   the rest of the app imports; `OpenWeightLLMProvider` is the only file that knows an API's wire format.
@@ -184,7 +188,7 @@ Sources: `PROJECT_SPEC.md` (4.7, 6, 7), `ARCHITECTURE.md` sections 15-16, the co
 - **No SQLite yet** (spec allows it; nothing needs persistence so far). **No SSE yet** (spec suggests it for generated responses; nothing is generated yet). No frontend yet.
 - **No autonomous agents, no fine-tuning, no unnecessary infrastructure** (spec section 6 non-goals; ARCHITECTURE rules 10-12).
 - Evidence-first: nothing is generated that is not traceable; **never fabricate missing evidence** (spec 2 and 4.7, ARCHITECTURE rule 8); unavailable beats a guess.
-- Evidence is deterministic first, behind an interface; the model only fills gaps and every value it gives must be a verified quote (Slice 4). Whether it measurably helps is still unknown.
+- Evidence is deterministic first, behind an interface; the model only fills gaps and every value it gives must be a verified quote (Slice 4). Measured once: +7 correct fields, +4 fabricated (10 papers).
 - Model access is vendor-neutral configuration (OpenAI-compatible endpoint), one request per paper, top-N limited (default 5), concurrent, optional, and never on the retrieval path.
 
 ## 8. Important constraints for future sessions
@@ -210,7 +214,7 @@ Sources: `PROJECT_SPEC.md` (4.7, 6, 7), `ARCHITECTURE.md` sections 15-16, the co
 
 ## 9. Known issues / TODO (summary; details in `TODO.md`)
 
-- **The model is unevaluated** (accuracy, hallucination rate, latency, best merge policy, best top-N, batching): run `evaluation/run_llm_evidence_eval.py` and `live_smoke_llm.py` with a configured model first.
+- **Model:** adds verbatim misreads the verifier cannot catch (4 in 10 papers); top-N 5 does not fit Groq's free tier; only 10 papers and one model measured.
 
 - **Python version:** only Python 3.10.11 has been available; every test run used it, while `pyproject.toml` requires `>=3.11`. 3.11+ is **untested**. Timing tests have only run on Windows.
 - **No deployment config** (`render.yaml`, `.python-version`); Render is the spec's target.
@@ -224,17 +228,16 @@ Sources: `PROJECT_SPEC.md` (4.7, 6, 7), `ARCHITECTURE.md` sections 15-16, the co
 
 ## 10. Current milestone
 
-- **CURRENT:** Slice 4 (open-weight model integration for evidence extraction) is **written and tested with mocks, uncommitted, and the model has NOT been run**. It awaits the user's review.
-  Last validation: 740 tests, repeated full-suite runs (see the final report of that session), a live run of the real pipeline against a lying stand-in endpoint with no leakage.
-- **NEXT (only if the user instructs):** (1) obtain credentials for a hosted open-weight model and run the evaluation (`TODO.md`, first item under Next); decide merge policy, top-N, batching and reasoning
-  effort from real numbers; (2) Slice 5: cited synthesis and citation validation.
-- **Housekeeping pending:** commit Slice 4 (suggested split: Slice 3 bug fixes, then the LLM layer, then docs); push when asked.
+- **CURRENT:** Slice 4 is committed locally and was evaluated live on 2026-12-24 (section 6). The evaluation's doc updates are **uncommitted, awaiting the user's review**.
+- **NEXT (only if the user instructs):** (1) decide whether the model may add values given the 4 fabricated values (keep opt-in / restrict fields / add semantic checks measured on a NEW gold set);
+  (2) Slice 5: cited synthesis and citation validation.
+- **Housekeeping pending:** commit the evaluation docs after review; push when asked (3 Slice 4 commits are unpushed). `evaluation/llm_runs/` (raw model answers, no secrets) is neither tracked nor ignored.
 
 ## 11. Git state (as of this snapshot)
 
-- Branch `main`, remote `origin` = `https://github.com/panjo-labs/PaperLens.git`. Everything through commit `9b9ce34` was pushed. **Slice 4 is uncommitted** in the working tree: new `app/llm/`,
-  `app/services/evidence/{llm_extractor,hybrid}.py`, four `tests/test_llm_*` files, `evaluation/{run_llm_evidence_eval,live_smoke_llm}.py`, `evidence_llm_holdout.json`, `LLM_EVIDENCE_RESULTS.md`; edits to
-  `config.py`, `main.py`, `orchestrator.py`, `api/research.py`, `schemas/{evidence,research}.py`, `providers/{base,http}.py`, `rule_based.py` and `sections.py` (Slice 3 bug fixes), docs and `.env.example`.
+- Branch `main`, remote `origin` = `https://github.com/panjo-labs/PaperLens.git`. Pushed through `9b9ce34`. Committed locally, **not pushed**: `faeaeed` (Slice 3 fixes), `5413b18` (Slice 4 feature),
+  `4a8952a` (Slice 4 docs). Uncommitted: the 2026-12-24 evaluation results in `ARCHITECTURE.md`, `TODO.md`, this file, `backend/README.md`, `backend/.env.example`,
+  `evaluation/{LLM_EVIDENCE_RESULTS,EVIDENCE_RESULTS}.md` and `run_evidence_eval.py` (header text). `backend/.env` holds the user's key and is git-ignored.
 - Verify with `git status` and `git log origin/main..HEAD`; the code wins over this file.
 - Existing tests: none removed or weakened (only parameter lists widened, and one overlap test replaced by a stricter three-set version).
 

@@ -18,7 +18,7 @@ Research question → query normalization → PubMed **and** Crossref (searched 
   `EVIDENCE_LLM_TOP_N` papers that have an abstract are also read by a language model reached through an OpenAI-compatible API. The model must
   quote the paper for every value; the code checks each quote against the text and keeps only what it supports, so a hallucinated value cannot
   reach the evidence. Verified model values only fill fields the rules left unavailable. A model failure never affects retrieval or the rule-based
-  evidence and is reported as `provider_status["llm"]`. **The model itself has not been run yet**: see `evaluation/LLM_EVIDENCE_RESULTS.md`.
+  evidence and is reported as `provider_status["llm"]`. Measured once on 10 held-out papers (more correct fields, but 4 fabricated values the rules did not make): see `evaluation/LLM_EVIDENCE_RESULTS.md`.
 * **Evaluation**: `evaluation/` holds offline benchmarks for retrieval (`README.md`, `RESULTS.md`) and for evidence
   extraction (`EVIDENCE_RESULTS.md`), including their method and limits.
 
