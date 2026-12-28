@@ -2,20 +2,21 @@
 
 Persistent context for future Claude Code sessions. It was written by inspecting the repository (code, tests, docs, evaluation
 files, git), not from conversation memory. If this file and the code disagree, **the code wins**: verify, then fix this file.
-Snapshot date: 2026-12-24 (Slice 4 committed locally and evaluated live once; the evaluation's doc updates are uncommitted). Detailed designs live in `ARCHITECTURE.md`; open issues in `TODO.md`; requirements in `PROJECT_SPEC.md`.
+Snapshot date: 2026-12-28 (Slices 1-4 pushed; Slices 5, 5b and 6 built, tested and evaluated once, UNCOMMITTED). Detailed designs live in `ARCHITECTURE.md`; open issues in `TODO.md`; requirements in `PROJECT_SPEC.md`.
 
 ## 1. Project identity
 
 - **Name:** PaperLens (GitHub: `panjo-labs/PaperLens`). Inside the repo the product is called **"Evidence-first Research Assistant"**
   (spec, architecture); the Python package is `research-assistant-backend`. The string "PaperLens" appears nowhere in the code or docs.
 - **What it does:** takes a natural-language research question, searches academic literature (PubMed, Crossref), returns de-duplicated,
-  ranked papers, and extracts structured evidence from each. Planned (not built): comparison, contradiction and gap detection,
-  citation-grounded synthesis written by an open-weight LLM.
+  ranked papers, and extracts structured evidence from each. It can also write a cited answer with an open-weight LLM
+  (Slice 5). Planned (not built): comparison, contradiction and gap detection, streaming, frontend, deployment.
 - **Primary users (spec section 1):** university students, researchers, thesis writers, academic project teams. Initial domain: general
   academic research with strong early support for health/physiotherapy literature; the architecture must stay domain-agnostic.
 - **Core principle (spec section 2): evidence first.** Every substantive claim must trace to retrieved evidence. Prefer "insufficient
   evidence" over a confident unsupported answer. Never fabricate papers, citations, DOIs, findings, statistics, authors or gaps.
-- **Current development objective:** Slice 4 (open-weight model for evidence extraction) is built and was **evaluated live once** (section 6);
+- **Current development objective:** Slice 5 (cited synthesis) is built and was **evaluated live once** (section 6b), awaiting the user's review.
+  Before that: Slice 4 (open-weight model for evidence extraction) is built and was **evaluated live once** (section 6);
   the open decision is whether the model may add values at all, given it added 4 fabricated values on 10 papers (see section 10).
 
 ## 2. Current architecture (as implemented)
@@ -35,12 +36,14 @@ Research Orchestrator  (app/services/orchestrator.py)
     |-- 4 Paper Ranker        app/services/ranker.py            lexical baseline
     `-- 5 Evidence Extraction app/services/evidence/            rule-based for every paper, then (optional) the model
             |                                                    fills gaps for the top-N papers that have an abstract
+    `-- 6 Cited Synthesis     app/services/synthesis.py         (optional) ONE model request over the top-k papers with an abstract;
+            |                                                    each claim kept only if its citations check out
             v
-    LLM provider  app/llm/  (LLMProvider -> OpenWeightLLMProvider, OpenAI-compatible HTTP)   code complete, NEVER RUN against a real model
+    LLM provider  app/llm/  (LLMProvider -> OpenWeightLLMProvider, OpenAI-compatible HTTP)   run live with gpt-oss-20b on Groq (2026-12)
 ```
 
 Order inside `ResearchOrchestrator.research` (see its numbered comments): process question -> search providers concurrently ->
-combine in provider order (PubMed first) -> deduplicate -> rank -> extract evidence -> `ResearchResponse`.
+combine in provider order (PubMed first) -> deduplicate -> rank -> extract evidence -> synthesize -> `ResearchResponse`.
 `provider_ranks` is stamped on each paper right after its provider returns. Evidence is a **separate** dict keyed by paper id.
 
 Layout (`backend/`): `app/{api,schemas,providers,services}`, `tests/` (+ `tests/fixtures/`), `evaluation/`, `pyproject.toml`,
@@ -81,7 +84,7 @@ Commits are on `main` (see section 11). Hashes verified with `git log`.
 ### Slice 3: evidence extraction (commit `75cb424`, pushed; see section 5)
 - Also committed separately: `7cad0af` fixes Crossref abstracts whose paragraph tags were entity-encoded (`&lt;p&gt;`).
 
-### Slice 4: open-weight model for evidence extraction (commits `faeaeed`, `5413b18`, `4a8952a`, not pushed; see sections 5 and 6)
+### Slice 4: open-weight model for evidence extraction (commits `faeaeed`, `5413b18`, `4a8952a`, `db3b3ff`, pushed; see sections 5 and 6)
 - **Built:** `app/llm/` (`LLMProvider` protocol, `LLMError` kinds, `OpenWeightLLMProvider` for any OpenAI-compatible chat-completions endpoint);
   `app/services/evidence/llm_extractor.py` (prompt, strict JSON schema, **quote-based verification**); `hybrid.py` ("fill the gaps" merge);
   orchestrator stage for the top-N papers with abstracts; `provider_status["llm"]`; settings (`LLM_*`, `EVIDENCE_LLM_TOP_N`);
@@ -99,11 +102,11 @@ Commits are on `main` (see section 11). Hashes verified with `git log`.
 
 - **Works (verified by tests and live runs):** the full pipeline above through `POST /research`, including evidence. A live run on four questions returned
   evidence for every paper, with ids/order consistent with `papers`, in about 3.3-4.1 s per request.
-- **Tests:** **740 tests collected**; 740 passed on 5 repeat runs (2026-10) and again on 2026-12-24 after the local packages were upgraded (FastAPI 0.141, Starlette 1.6).
+- **Tests:** **812 tests collected** (740 before Slice 5); all passed on 2026-12-25. 740 passed on 5 repeat runs (2026-10) and on 2026-12-24 after the local packages were upgraded (FastAPI 0.141, Starlette 1.6).
   On 2026-12-24 `defusedxml`, `pytest-asyncio` and `respx` were missing from the local Python and were reinstalled from the project's declared dependencies.
-  By file: evidence_extractor 120, llm_extractor 82, crossref_parser 78, llm_provider 68, deduplicator 49, pubmed_provider 41, llm_pipeline 36, ranker 30, pubmed_parser 30,
-  crossref_provider 25, evidence_schema 24, evidence_evaluation 19, query_processor 18, orchestrator 18, evidence_pipeline 18, provider_rank_preservation 17, abstract_sections 17,
-  research_integration 16, research_api 11, llm_evaluation 10, pipeline_performance 5, evaluation_dataset 5, rate_limit 3.
+  By file: evidence_extractor 120, llm_extractor 82, crossref_parser 78, llm_provider 68, deduplicator 49, synthesis 48, pubmed_provider 41, llm_pipeline 36, ranker 30,
+  pubmed_parser 30, crossref_provider 25, evidence_schema 24, evidence_evaluation 19, query_processor 18, orchestrator 18, evidence_pipeline 18, provider_rank_preservation 17,
+  abstract_sections 17, synthesis_pipeline 16, research_integration 16, research_api 11, llm_evaluation 10, synthesis_evaluation 8, pipeline_performance 5, evaluation_dataset 5, rate_limit 3.
   All network is mocked (`respx`); no test needs the internet and **no test ever calls a real model**. All runs were on **Python 3.10.11** (see section 9).
 - **Evaluation status:** retrieval evaluation and evidence evaluation both exist and run offline (`python evaluation/run_eval.py`,
   `python evaluation/run_evidence_eval.py [--holdout] [--write]`). Results in section 5 and `evaluation/*RESULTS.md`.
@@ -173,7 +176,22 @@ Sources: `PROJECT_SPEC.md` (4.7, 6, 7), `ARCHITECTURE.md` sections 15-16, the co
   and disagreements are logged. `Evidence.llm_fields` and `extractor` record what came from the model.
 - **What it must NOT do:** be the source of truth; invent papers, citations, DOIs, findings, statistics, authors or gaps; use outside knowledge; fill a field the text does not state; run on papers without an
   abstract; affect retrieval. A model failure leaves papers and rule-based evidence untouched and shows up as `provider_status["llm"]`.
-- **Not implemented yet (Slice 5):** model-written synthesis, citation validation, comparison, gap and contradiction detection, streaming.
+- **Not implemented yet:** comparison, gap and contradiction detection, streaming (synthesis is Slice 5, section 6b).
+
+## 6b. Cited synthesis (Slice 5: implemented, evaluated once; UNCOMMITTED)
+
+Sources: `ARCHITECTURE.md` section 17, `app/services/synthesis.py`, `app/schemas/synthesis.py`, `backend/evaluation/SYNTHESIS_RESULTS.md`.
+
+- **Design:** one model request per question over the top `SYNTHESIS_TOP_K` (8) papers with an abstract, labelled P1..Pk (the model never sees ids, DOIs or
+  authors). It returns claims (`direct` / `synthesis` / `inference`) citing labels with verbatim quotes. Code keeps a claim only if every label exists, every quote is
+  in the cited paper (exact or same words ignoring spacing/case/dash variants), every number appears in a quote, and a `synthesis` claim cites 2+ papers; otherwise the
+  claim is dropped (never repaired). No surviving claim, or the model saying so, gives `insufficient_evidence` with a code-written `note`. No quotable papers = no request.
+  The schema itself forbids uncited claims and citations outside `papers_considered`. Failure: `synthesis: null`, `provider_status["synthesis"]` error; 200/502 unaffected.
+- **Measured 2026-12-25** (gpt-oss-20b, Groq free tier, `reasoning_effort=low`; 10 snapshot questions + 3 control cases): citation validity 13/13, controls 3/3 insufficient,
+  0 failed requests; 41/70 claims kept as first measured (45 after the dash fix); **groundedness 34/45 supported (76%), 8 partly, 3 unsupported; the 90% target was not met**;
+  all kept claims `direct` (no multi-paper synthesis survived); median 1.43 s per request. Judgments were made by the AI assistant and are not yet human spot-checked.
+- **Same blind spot as Slice 4:** a real verbatim quote that does not support the claim's meaning passes every check (e.g. a review's objective cited as its finding).
+- **Shared-code change:** `llm_extractor._locate` now treats Unicode dashes as `-` (found in this run); the Slice 4 re-grade is unchanged.
 
 ## 7. Architectural decisions (each supported by spec, docs or code)
 
@@ -228,18 +246,42 @@ Sources: `PROJECT_SPEC.md` (4.7, 6, 7), `ARCHITECTURE.md` sections 15-16, the co
 
 ## 10. Current milestone
 
-- **CURRENT:** Slice 4 is committed locally and was evaluated live on 2026-12-24 (section 6). The evaluation's doc updates are **uncommitted, awaiting the user's review**.
-- **NEXT (only if the user instructs):** (1) decide whether the model may add values given the 4 fabricated values (keep opt-in / restrict fields / add semantic checks measured on a NEW gold set);
-  (2) Slice 5: cited synthesis and citation validation.
-- **Housekeeping pending:** commit the evaluation docs after review; push when asked (3 Slice 4 commits are unpushed). `evaluation/llm_runs/` (raw model answers, no secrets) is neither tracked nor ignored.
+- **CURRENT (900 tests pass, all UNCOMMITTED):**
+  - Slice 5 cited synthesis, evaluated once (section 6b: 76% of claims supported on the dev set).
+  - Slice 5b hardening (ARCHITECTURE 17.7, 18.1): second-pass verifier (fail closed), aim/null-result checks, relevance gate, evidence levels,
+    code-written `reasons`, `unavailable` status, answer cache, `POST /research/stream` (SSE, verified answer sent whole), CORS (`CORS_ORIGINS`),
+    `.env` anchored to `backend/`, Crossref entity/line-break fixes, reply retry. **Measured blind 2026-12-28: 82% supported
+    (18/22), 0 unsupported, vs 69% (29/42) before; below the 90% target.**
+  - Slice 6 `POST /compare` (ARCHITECTURE 14.4): rule-based table, author-stated gaps (quoted), verified differences + possible gaps
+    (5-word quote minimum, full-abstract checker). 6-pair evaluation: 5 kept, 3 supported, 2 partly, 0 unsupported.
+  - A frozen unseen test set exists: `evaluation/questions_test.json` + `pools_test.json` (t01-t10, controls tc01-tc02).
+  - Slice 7 (ARCHITECTURE 20.1): SQLite (`DATABASE_PATH`), accounts (scrypt, hashed bearer tokens), projects + saved papers (status,
+    notes, tags), tasks, activity, `GET /dashboard`, citation manager (APA 7, Vancouver, BibTeX, RIS). 959 tests pass.
+  - Slice 8 (ARCHITECTURE 14.5): richer `/compare` table (groups; follow-up, quantitative, qualitative rows) and claim `topic`s incl.
+    possible implications (must be worded as possibilities); research-gap conversation (`/projects/{id}/research-gap`, stored threads,
+    message = not evidence, points checked). 978 tests pass. One live run each; one wrong gap point seen.
+  - Slice 9 (ARCHITECTURE 20.2): research network from OpenAlex per project (papers/researchers/journals/institutions; author_of,
+    cites, co_authored_with, published_in, affiliated_with, related_to), cached in `network_cache`; researcher profiles. 985 tests pass.
+- **User decisions (2026-12-28, later):** build order = Slice 7 (done) -> richer comparison + research-gap conversation -> research network
+  (3 views: Papers list+inspector like Linear, interactive Graph, Researchers like ResearchRabbit; one persistent detail panel; OpenAlex)
+  -> quality control and tests. Citation formats: Vancouver (medical), APA 7 (general), BibTeX + RIS.
+- **User decisions (2026-12-28):** simple accounts (email + hashed password, SQLite) for the dashboard; build compare + gaps first (done), then
+  working list + notes, then the citation/collaboration map (OpenAlex). Measurement of 5b was deferred by the user, not dropped.
+- **NEXT (only if the user instructs):** see `TODO.md` "Next": measure 5b blind on the test set; evaluate /compare; accounts + working list;
+  citation map; frontend.
+- **Housekeeping pending:** commit Slice 5 after review; push when asked. `evaluation/llm_runs/` is tracked (raw answers, no secrets).
 
 ## 11. Git state (as of this snapshot)
 
-- Branch `main`, remote `origin` = `https://github.com/panjo-labs/PaperLens.git`. Pushed through `9b9ce34`. Committed locally, **not pushed**: `faeaeed` (Slice 3 fixes), `5413b18` (Slice 4 feature),
-  `4a8952a` (Slice 4 docs). Uncommitted: the 2026-12-24 evaluation results in `ARCHITECTURE.md`, `TODO.md`, this file, `backend/README.md`, `backend/.env.example`,
-  `evaluation/{LLM_EVIDENCE_RESULTS,EVIDENCE_RESULTS}.md` and `run_evidence_eval.py` (header text). `backend/.env` holds the user's key and is git-ignored.
+- Branch `main`, remote `origin` = `https://github.com/panjo-labs/PaperLens.git`. Pushed through `db3b3ff` (Slice 4 live evaluation docs). **Slice 5 is uncommitted**:
+  new `app/schemas/synthesis.py`, `app/services/synthesis.py`, `tests/test_synthesis{,_pipeline,_evaluation}.py`, `evaluation/run_synthesis_eval.py`,
+  `evaluation/{SYNTHESIS_RESULTS,SYNTHESIS_RUN}.md`, `evaluation/synthesis_judgments.json`, a synthesis run in `evaluation/llm_runs/`; edits to `config.py`, `main.py`,
+  `orchestrator.py`, `api/research.py`, `schemas/research.py`, `llm_extractor.py` (dash tolerance), two existing tests (see below), `live_smoke_llm.py`, docs and `.env.example`.
+  `backend/.env` holds the user's key and is git-ignored.
 - Verify with `git status` and `git log origin/main..HEAD`; the code wins over this file.
-- Existing tests: none removed or weakened (only parameter lists widened, and one overlap test replaced by a stricter three-set version).
+- Existing tests: none removed or weakened (only parameter lists widened, and one overlap test replaced by a stricter three-set version). Slice 5: the response-keys test
+  now expects the additive `synthesis` key and asserts it is null without a model; the Slice 4 API helper sets `synthesis_top_k=0` so those tests still count only
+  extraction requests.
 
 ## 12. How a future Claude session should use this file
 

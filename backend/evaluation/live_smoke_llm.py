@@ -7,7 +7,7 @@ Needs a configured model (LLM_BASE_URL, LLM_MODEL, LLM_API_KEY in the environmen
 
   1. one real model request on a short abstract: latency, token counts, and what survived verification;
   2. the real `POST /research` for two questions with the model OFF and then ON: end-to-end latency, how many papers went to
-     the model, which fields the model filled, and the model stage's status.
+     the model, which fields the model filled, the status of both model stages, and the cited answer's outcome.
 
 No answers are saved and no secret is printed.
 """
@@ -77,16 +77,17 @@ def main() -> int:
     args = parser.parse_args()
 
     settings = Settings()
-    if not settings.llm_enabled:
-        print("No language model is configured (LLM_BASE_URL, LLM_MODEL; EVIDENCE_LLM_TOP_N must be > 0). Nothing was called.", file=sys.stderr)
+    if not settings.llm_configured:
+        print("No language model is configured (LLM_BASE_URL, LLM_MODEL). Nothing was called.", file=sys.stderr)
         return 2
 
-    print(f"model: {settings.llm_model} | format: {settings.llm_response_format} | top-N: {settings.evidence_llm_top_n} | timeout: {settings.llm_timeout_seconds}s")
+    print(f"model: {settings.llm_model} | format: {settings.llm_response_format} | extraction top-N: {settings.evidence_llm_top_n} "
+          f"| synthesis top-k: {settings.synthesis_top_k} | timeout: {settings.llm_timeout_seconds}s")
     print("\n1. single model request")
     asyncio.run(single_request(settings))
 
     print("\n2. POST /research, model off vs on (real PubMed + Crossref; first calls include connection setup)")
-    off = settings.model_copy(update={"evidence_llm_top_n": 0})
+    off = settings.model_copy(update={"evidence_llm_top_n": 0, "synthesis_top_k": 0})
     for question in QUESTIONS:
         timings = {"off": [], "on": []}
         last_on: dict = {}
@@ -101,7 +102,10 @@ def main() -> int:
         print(f"\n  {question}")
         print(f"    model OFF: {', '.join(f'{t:.2f}s' for t in timings['off'])}  (median {statistics.median(timings['off']):.2f}s)")
         print(f"    model ON : {', '.join(f'{t:.2f}s' for t in timings['on'])}  (median {statistics.median(timings['on']):.2f}s)")
-        print(f"    model stage status: {llm}; fields filled by the model: {filled}")
+        print(f"    extraction status: {llm}; fields filled by the model: {filled}")
+        synthesis = last_on.get("synthesis") or {}
+        print(f"    synthesis status: {last_on.get('provider_status', {}).get('synthesis')}; answer: {synthesis.get('status')}, "
+              f"{len(synthesis.get('claims', []))} claims kept, {synthesis.get('rejected_claims')} rejected")
     return 0
 
 

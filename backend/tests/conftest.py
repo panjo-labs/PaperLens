@@ -16,12 +16,14 @@ def efetch_xml() -> bytes:
 
 
 @pytest.fixture
-def settings() -> Settings:
+def settings(tmp_path) -> Settings:
     return Settings(
         _env_file=None,
+        database_path=str(tmp_path / "test.db"),  # a fresh database per test
         ncbi_email="test@example.com",
         ncbi_api_key=None,
         retry_backoff_seconds=0,
+        research_cache_ttl_seconds=0,  # every request runs the full workflow unless a test turns the cache on
     )
 
 

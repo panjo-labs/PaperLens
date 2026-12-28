@@ -4,11 +4,14 @@ from pydantic import BaseModel, Field
 
 from app.schemas.evidence import Evidence
 from app.schemas.paper import Paper
+from app.schemas.synthesis import Synthesis
 
 
 # provider_status holds one entry per academic provider ("pubmed", "crossref") and, when a language model is
-# configured and used, one entry under this key. It describes the model stage, not retrieval.
-LLM_STATUS_KEY = "llm"
+# configured and used, one entry per model stage under these keys. They describe the model, not retrieval.
+LLM_STATUS_KEY = "llm"  # model evidence extraction
+SYNTHESIS_STATUS_KEY = "synthesis"  # the cited answer
+MODEL_STAGE_KEYS = frozenset({LLM_STATUS_KEY, SYNTHESIS_STATUS_KEY})
 
 
 class ResearchRequest(BaseModel):
@@ -38,3 +41,6 @@ class ResearchResponse(BaseModel):
     # separate from `papers` so the retrieval model stays provider-neutral. A paper missing from this
     # dict means extraction failed for it (it is never filled with a guess).
     evidence: dict[str, Evidence] = Field(default_factory=dict)
+    # The cited answer (see app/schemas/synthesis.py). None when no model is configured or the model failed;
+    # provider_status["synthesis"] then says why. Papers and evidence never depend on it.
+    synthesis: Synthesis | None = None

@@ -1,0 +1,654 @@
+{
+  "q01": {
+    "question": "What is the effectiveness of exercise therapy for chronic low back pain?",
+    "control": false,
+    "status": "answered",
+    "claims": [
+      {
+        "text": "Exercise therapy reduces pain and improves functional limitations in adults with chronic non‑specific low back pain.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "pubmed:34580864",
+            "quote": "The primary objective of this systematic review is to assess the impact of exercise treatment on pain and functional limitations in adults with chronic non-specific low back pain"
+          }
+        ],
+        "judgment": "unsupported",
+        "note": "the quote is the review's OBJECTIVE ('is to assess the impact'), not a finding"
+      },
+      {
+        "text": "Exercise therapy produces similar short‑term improvements in pain and disability as walking interventions.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "pubmed:29207885",
+            "quote": "Pain, disability, quality of life and fear-avoidance similarly improve by walking or exercise in chronic low back pain"
+          }
+        ],
+        "judgment": "supported",
+        "note": ""
+      },
+      {
+        "text": "Core stabilization exercises are more effective than routine exercise therapy for reducing pain and disability.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "crossref:10.36283/pjr.zu.14.2/004",
+            "quote": "Core stabilization exercises were significantly more effective than routine exercise therapy in reducing pain and improving functional disability in chronic non-specific low back pain patients"
+          }
+        ],
+        "judgment": "supported",
+        "note": ""
+      },
+      {
+        "text": "Multimodal programs that combine exercise with manual therapy and pain neuroscience education produce greater reductions in pain intensity and kinesiophobia than exercise with manual therapy alone.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "pubmed:32812478",
+            "quote": "The participants in Group 1 exhibited greater improvement in terms of pain intensity and kinesiophobia compared to the participants in Group 2 and the control group"
+          }
+        ],
+        "judgment": "supported",
+        "note": "Group 1 = PNE+MT+home exercise, Group 2 = MT+home exercise (from the abstract)"
+      },
+      {
+        "text": "Exercise combined with manual therapy or kinesiotaping leads to significant reductions in perceived low back pain, but does not differ markedly from core stability exercises alone.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "pubmed:39054514",
+            "quote": "The primary outcome revealed a multimodal treatment program supplemented by additional therapies such as MT and KT, resulting in significant reductions in perceived low back pain"
+          }
+        ],
+        "judgment": "partly",
+        "note": "first half supported; 'does not differ markedly from core stability exercises alone' is an extra finding not in the quote (it is in the abstract)"
+      },
+      {
+        "text": "Kinesio‑taping combined with conventional therapy is more effective than conventional therapy alone for reducing pain in chronic non‑specific low back pain.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "crossref:10.54393/pjhs.v4i12.1228",
+            "quote": "Kinesio-Taping in conjunction with Conventional Therapy is more effective than Conventional Therapy alone in treating Chronic Non-specific Low Back Pain"
+          }
+        ],
+        "judgment": "supported",
+        "note": ""
+      }
+    ]
+  },
+  "q02": {
+    "question": "Is kinesio taping effective for shoulder impingement syndrome?",
+    "control": false,
+    "status": "answered",
+    "claims": [
+      {
+        "text": "Kinesio taping significantly increases acromio-humeral distance and reduces pain in patients with shoulder impingement syndrome.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "crossref:10.18231/j.ijcbr.2021.054",
+            "quote": "Therapeutic kinesio-taping group showed significant change in AHD (p=0.04), pain.\n(p=0.0001)"
+          }
+        ],
+        "judgment": "supported",
+        "note": ""
+      },
+      {
+        "text": "Kinesio taping improves shoulder range of motion and functional disability compared with placebo taping.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "crossref:10.18231/j.ijcbr.2021.054",
+            "quote": "Therapeutic kinesio-taping group showed significant change in AHD (p=0.04), pain.\n(p=0.0001), shoulder range of motion including abduction (p=0.04), internal rotation (p=0.001) and functional disability (0.04)"
+          }
+        ],
+        "judgment": "supported",
+        "note": "comparison with placebo taping is stated in the abstract"
+      },
+      {
+        "text": "Kinesio taping provides immediate pain relief and improves proprioception and scapular alignment in round shoulder individuals with subacromial impingement syndrome.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "pubmed:39686459",
+            "quote": "According to the study results, the differences in VAS scores (P = .002), proprioception abduction (P = .023) and NYPRC scores (P = .04), were statistically significant in the EG compared to the SG"
+          }
+        ],
+        "judgment": "supported",
+        "note": "'immediate' comes from the title"
+      },
+      {
+        "text": "Kinesio taping offers short‑term pain relief and functional improvement in volleyball players with shoulder impingement syndrome, though its superiority over conventional physiotherapy remains inconclusive.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "crossref:10.7860/jcdr/2025/80480.22624",
+            "quote": "Findings from the reviewed studies suggest that KT can signifi cantly reduce pain and improve scapular kinematics in athletes with SIS. However, its effi cacy compared to conventional physiotherapy modalities or other interventions, such as subacromial corticosteroid injections, remains inconclusive."
+          }
+        ],
+        "judgment": "partly",
+        "note": "quote says 'reduce pain and improve scapular kinematics in athletes'; 'functional improvement' and 'short-term' are extra findings from the conclusion"
+      },
+      {
+        "text": "Kinesio taping combined with conventional physiotherapy improves pain and upper‑extremity function but does not add significant benefit over physiotherapy alone.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "pubmed:37694348",
+            "quote": "Both conventional physiotherapy programs and additional scapular KT improved scapular dyskinesia, reduced pain, and increased the upper extremity function. Adding scapular KT to treatment did not change the results"
+          }
+        ],
+        "judgment": "supported",
+        "note": ""
+      },
+      {
+        "text": "Kinesio taping may be an alternative treatment option for shoulder impingement syndrome, especially when an immediate effect is needed.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "pubmed:20443039",
+            "quote": "Kinesio tape has been found to be more effective than the local modalities at the first week and was similarly effective at the second week of the treatment. Kinesio taping may be an alternative treatment option in the treatment of shoulder impingement syndrome"
+          }
+        ],
+        "judgment": "supported",
+        "note": ""
+      }
+    ]
+  },
+  "q03": {
+    "question": "Does manual therapy reduce pain in people with neck pain?",
+    "control": false,
+    "status": "answered",
+    "claims": [
+      {
+        "text": "Manual therapy reduces pain in people with neck pain.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "pubmed:28374693",
+            "quote": "pain was reduced by 3,4±2,3 points (from 4,5±2,5 to 1,1±1,0 points; Cohen's d 1,98)"
+          }
+        ],
+        "judgment": "supported",
+        "note": "mirrors the paper's own conclusion; the study is uncontrolled (single group, pre-post)"
+      },
+      {
+        "text": "Manual therapy combined with exercise is more effective than dry needling for reducing pain in mechanical neck pain.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "pubmed:38284367",
+            "quote": "MT + Exercises was more effective, both in the short term and intermediate term, than DN + Exercises in reducing pain, disability, and improving function in patients with mechanical neck pain."
+          }
+        ],
+        "judgment": "supported",
+        "note": ""
+      }
+    ]
+  },
+  "q04": {
+    "question": "What does rehabilitation after total knee arthroplasty involve and how effective is it?",
+    "control": false,
+    "status": "answered",
+    "claims": [
+      {
+        "text": "Rehabilitation after total knee arthroplasty typically includes functional exercises to improve knee range of motion, ambulation distance, and patient‑reported outcomes such as KOOS JR and SF‑12 scores.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "crossref:10.3390/life12091344",
+            "quote": "Functional rehabilitation outcomes, including knee range of motion (ROM), ambulation distance, and Boston AM-PAC scores, as well as patient reported outcomes using the KOOS JR and SF-12 scores were analyzed"
+          }
+        ],
+        "judgment": "unsupported",
+        "note": "the quote lists outcomes analysed in a cryoneurolysis study; it does not say what rehabilitation 'typically includes'"
+      },
+      {
+        "text": "Cryoneurolysis of the infrapatellar saphenous and anterior femoral cutaneous nerves is a safe, effective adjunct that improves early range of motion and reduces opioid consumption after TKA.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "crossref:10.3390/life12091344",
+            "quote": "Cryoneurolysis is a safe, effective treatment modality to improve active functional recovery and patient satisfaction after TKA by reducing MME requirements."
+          },
+          {
+            "paper_id": "crossref:10.3390/life12091344",
+            "quote": "Cryoneurolysis patients had statistically significant improved 6-week ROM and 1-year follow-up KOOS JR and SF-12 mental scores compared to the control."
+          }
+        ],
+        "judgment": "supported",
+        "note": "mirrors the paper's conclusion, but the abstract says the MME (opioid) difference was NOT statistically significant"
+      },
+      {
+        "text": "Home‑based tele‑rehabilitation programs provide comparable long‑term pain, mobility, and patient‑reported health status outcomes to hospital‑based rehabilitation after TKA.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "pubmed:38134064",
+            "quote": "Home-based tele-rehabilitation and hospital-based rehabilitation programs showed comparable long-term outcomes in pain, mobility, physical function, and patient-reported health status after primary total knee arthroplasty."
+          }
+        ],
+        "judgment": "supported",
+        "note": ""
+      },
+      {
+        "text": "Interactive remote rehabilitation (IRR) does not provide statistically significant advantages over conventional rehabilitation for pain, function, or quality of life at short, mid, or long‑term follow‑up after TKA.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "pubmed:42565815",
+            "quote": "Across most primary and secondary outcomes, IRR did not show statistically significant advantages over conventional rehabilitation, including pain, Western Ontario and McMaster Universities Osteoarthritis Index, Knee Injury and Osteoarthritis Outcome Score, Timed Up and Go test, and EQ-5D outcomes, across follow-up periods."
+          }
+        ],
+        "judgment": "supported",
+        "note": ""
+      }
+    ]
+  },
+  "q05": {
+    "question": "Does mindfulness meditation reduce symptoms of depression in adults?",
+    "control": false,
+    "status": "answered",
+    "claims": [
+      {
+        "text": "Mindfulness meditation reduces depression symptoms in older adults.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "crossref:10.21926/obm.icm.2104034",
+            "quote": "Participants showed clinically and statistically significant improvements in depression symptoms, well-being, positive and negative affect, sleep quality, and pain intensity."
+          },
+          {
+            "paper_id": "crossref:10.3390/medicines5040119",
+            "quote": "Compared to the waitlist participants, those in IMMI had improved depression symptoms (p < 0.00005)"
+          }
+        ],
+        "judgment": "supported",
+        "note": ""
+      },
+      {
+        "text": "Mindfulness meditation reduces depression symptoms in emerging adults.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "pubmed:35085023",
+            "quote": "Overall, mindfulness interventions showed significant reduction in depression compared with controls (g = 0.44, 95% confidence interval: 0.33-0.55)"
+          }
+        ],
+        "judgment": "supported",
+        "note": ""
+      },
+      {
+        "text": "Mindfulness meditation alone without physical activity may be associated with higher depression prevalence in cross‑sectional data.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "crossref:10.1007/s12671-026-02912-9",
+            "quote": "Versus Neither, adjusted PRs for depression were 0.49 (95% CI, 0.42–0.56) for PA only, 1.59 (1.38–1.85) for Meditation only, and 1.27 (1.08–1.50) for Both"
+          }
+        ],
+        "judgment": "supported",
+        "note": "hedged, and the data are cross-sectional as the claim says"
+      },
+      {
+        "text": "Mindfulness meditation shows promising but limited long‑term effects on depression in older adults.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "crossref:10.17761/2019-00029",
+            "quote": "Both groups had improvements in depression scores from baseline (week 0) to the 12-month follow-up. There were no differences between groups on depression symptoms or other measures"
+          }
+        ],
+        "judgment": "unsupported",
+        "note": "the quote says there were NO differences between groups; 'promising effects' is not supported"
+      },
+      {
+        "text": "Mindfulness meditation may improve sleep and pain but not necessarily depression in older adults.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "crossref:10.17761/2019-00036",
+            "quote": "Preliminary results at 6 weeks demonstrated improvements in sleep impairment in older adults compared to the control group and promising trends in improvements in depression symptoms and pain severity"
+          }
+        ],
+        "judgment": "partly",
+        "note": "sleep supported; pain was only a 'promising trend', not an improvement"
+      },
+      {
+        "text": "Mindfulness meditation interventions in older adults are feasible and acceptable.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "crossref:10.21926/obm.icm.2104034",
+            "quote": "Internet Mindfulness Meditation Intervention (IMMI) was effective in treating depression symptoms in older adults."
+          },
+          {
+            "paper_id": "crossref:10.17761/2019-00036",
+            "quote": "the iRest intervention for older adults with depression symptoms to be feasible and acceptable."
+          }
+        ],
+        "judgment": "partly",
+        "note": "only the second citation (iRest pilot) states feasibility/acceptability; the first quote is about effectiveness"
+      }
+    ]
+  },
+  "q06": {
+    "question": "What is the effect of high-intensity interval training on glycaemic control in type 2 diabetes?",
+    "control": false,
+    "status": "insufficient_evidence",
+    "claims": []
+  },
+  "q07": {
+    "question": "Is dry needling effective for myofascial trigger point pain?",
+    "control": false,
+    "status": "answered",
+    "claims": [
+      {
+        "text": "Dry needling reduces pain intensity in patients with myofascial trigger points.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "crossref:10.32098/mltj.03.2019.16",
+            "quote": "A significant decrease of pain intensity was observed after intervention in all subjects (p<.001)."
+          }
+        ],
+        "judgment": "supported",
+        "note": "mirrors the paper's conclusion; single group of 13, one session, no control"
+      },
+      {
+        "text": "Dry needling improves pressure pain thresholds and cervical range of motion immediately after treatment.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "crossref:10.32098/mltj.03.2019.16",
+            "quote": "PPT and side bending cervical ROM had significant improvement in post treatment (p<.001)."
+          }
+        ],
+        "judgment": "supported",
+        "note": ""
+      },
+      {
+        "text": "Dry needling produces local and distant hypalgesic responses superior to placebo in a single session.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "pubmed:33431282",
+            "quote": "A single application of DN or MR generated local and distant hypalgesic responses superior to placebo."
+          }
+        ],
+        "judgment": "supported",
+        "note": "mirrors the paper's conclusion, but its results report no significant Group x Time interaction for PPT"
+      },
+      {
+        "text": "Trigger point injections (wet needling) show a larger short‑term pain reduction than dry needling for cervical trigger points.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "pubmed:34114639",
+            "quote": "TrP injection reduced pain intensity (mean difference [MD ] -2.13, 95% confidence interval [CI] -3.22 to -1.03) with a large effect size (standardized mean difference [SMD] -1.46, 95% CI -2.27 to -0.65) as compared with dry needling."
+          }
+        ],
+        "judgment": "supported",
+        "note": ""
+      },
+      {
+        "text": "Dry needling is associated with post‑needling soreness that may temporarily increase pain ratings.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "pubmed:30368339",
+            "quote": "Post-dry needling soreness is a common complication of myofascial trigger point (MTrP) dry needling treatment."
+          }
+        ],
+        "judgment": "supported",
+        "note": "the abstract says post-needling soreness 'could overlie the original myofascial pain and influence the patients' pain ratings'"
+      },
+      {
+        "text": "Dry needling effectively reduces pain in upper trapezius myofascial trigger point syndrome in a pre‑post study.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "crossref:10.64974/jnf.v3i3.91",
+            "quote": "dry needling berpengaruh terhadap penurunan nyeri myofascial trigger point syndrome pada otot upper trapezius."
+          }
+        ],
+        "judgment": "supported",
+        "note": "Indonesian abstract: 'dry needling affects the reduction of pain'; pre-post design stated"
+      }
+    ]
+  },
+  "q08": {
+    "question": "Does exercise improve pain and function in people with knee osteoarthritis?",
+    "control": false,
+    "status": "answered",
+    "claims": [
+      {
+        "text": "Exercise improves pain in people with knee osteoarthritis.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "crossref:10.1093/ageing/afaa179",
+            "quote": "The WQX programme was an effective home-exercise programme that achieves high adherence in older adults with KOA who lived in these communities."
+          },
+          {
+            "paper_id": "pubmed:28733093",
+            "quote": "The hydrotherapy group had better outcomes for pain (adjusted mean difference=11 points, 95% CI: 3-18)"
+          }
+        ],
+        "judgment": "partly",
+        "note": "the hydrotherapy quote supports it; the first citation (Wuqinxi adherence) does not mention pain"
+      },
+      {
+        "text": "Exercise improves function in people with knee osteoarthritis.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "crossref:10.1093/ageing/afaa179",
+            "quote": "The WQX group maintained or improved in all nine measures from post-test to follow-up, whereas the control group significantly declined in WOMAC pain, Knee extensor strength and Knee flexor strength."
+          },
+          {
+            "paper_id": "pubmed:41258829",
+            "quote": "the WOMAC improved only in the AEs group (P < .05)."
+          }
+        ],
+        "judgment": "supported",
+        "note": ""
+      },
+      {
+        "text": "Resistance exercise for 3 to 6 months yields moderate benefit for pain and physical function in knee osteoarthritis.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "pubmed:38317328",
+            "quote": "For both knee and hip, data from 280 studies showed moderate benefit for pain, physical function ADL, and physical function SPORT in favor of interventions 3 to 6 months."
+          }
+        ],
+        "judgment": "supported",
+        "note": ""
+      }
+    ]
+  },
+  "q09": {
+    "question": "How does sleep deprivation affect cognitive performance?",
+    "control": false,
+    "status": "answered",
+    "claims": [
+      {
+        "text": "Sleep deprivation increases subjective ratings of concentration and effort despite poorer performance.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "pubmed:9394089",
+            "quote": "However, the sleep-deprived participants rated their concentration and effort higher than the nondeprived participants did."
+          }
+        ],
+        "judgment": "supported",
+        "note": "the abstract says the sleep-deprived group performed significantly worse"
+      },
+      {
+        "text": "Sleep deprivation worsens sustained attention over extended wakefulness.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "crossref:10.1111/j.1551-6709.2009.01032.x",
+            "quote": "The integrated model captures changes due to time awake and circadian rhythms, and it also provides an account for underlying changes in the cognitive processes that give rise to those effects."
+          }
+        ],
+        "judgment": "partly",
+        "note": "a modelling paper: the quote describes the model, not an observed worsening"
+      },
+      {
+        "text": "Creatine supplementation can mitigate some negative effects of 24‑hour sleep deprivation on mood and prefrontal‑cortex‑heavy tasks.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "pubmed:16416332",
+            "quote": "Following 24-h sleep deprivation, creatine supplementation had a positive effect on mood state and tasks that place a heavy stress on the prefrontal cortex."
+          }
+        ],
+        "judgment": "supported",
+        "note": ""
+      },
+      {
+        "text": "Ultra‑marathon running, which includes at least one night of sleep deprivation, impairs reaction time and executive function, but not decision making.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "pubmed:38483945",
+            "quote": "Following race withdrawal, reaction time increased (Δ 77±68 ms; p = 0.004) in the 2CRT and executive function was impaired in the Stroop task (Interference score Δ -4.3±5.6 a.u.; p = 0.028)."
+          }
+        ],
+        "judgment": "partly",
+        "note": "reaction time and Stroop supported; 'but not decision making' and 'at least one night of sleep deprivation' are not in the quote"
+      },
+      {
+        "text": "Good sleep quality in the week before an ultra‑marathon can reduce the magnitude of cognitive deficits induced by sleep loss.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "pubmed:38483945",
+            "quote": "There was a significant correlation between the pre-race 7-day average sleep scores and both 2CRT Δ throughput (r = 0.61; p = 0.045) and 2CRT Δ RT (r = -0.64; p = 0.034)."
+          }
+        ],
+        "judgment": "partly",
+        "note": "the quote reports a correlation; 'can reduce' is causal wording (the abstract says 'could minimise')"
+      }
+    ]
+  },
+  "q10": {
+    "question": "Does online learning improve student academic performance compared with face-to-face teaching?",
+    "control": false,
+    "status": "answered",
+    "claims": [
+      {
+        "text": "Online learning can improve academic performance compared with face‑to‑face teaching.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "crossref:10.1111/jcal.12258",
+            "quote": "Students' final grades were higher in the online courses"
+          }
+        ],
+        "judgment": "supported",
+        "note": ""
+      },
+      {
+        "text": "Blended learning that incorporates online components can outperform traditional face‑to‑face instruction in medical education.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "pubmed:34851529",
+            "quote": "The mean score and passing ratio were significantly greater than those of students in TTG (p < 0.01)."
+          }
+        ],
+        "judgment": "supported",
+        "note": "embryology course, historical control group"
+      },
+      {
+        "text": "Blended learning can also outperform traditional face‑to‑face instruction in engineering education.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "crossref:10.5539/ass.v12n3p207",
+            "quote": "The results indicated that in the blended-learning model, the students had more academic success as compared to traditional teaching"
+          }
+        ],
+        "judgment": "supported",
+        "note": "materials-science course in a school of technical architecture"
+      },
+      {
+        "text": "Blended learning can outperform both purely online and purely face‑to‑face methods in medical terminology courses.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "pubmed:39759473",
+            "quote": "A significant improvement in 2023 was observed in the blended learning method, which consisted of 30% FTF and 70% online synchronized lectures for overall scores (p < 0.0)"
+          }
+        ],
+        "judgment": "supported",
+        "note": "the abstract compares blended with both FTF (2019) and online (2020)"
+      },
+      {
+        "text": "Adaptive learning tools improve student achievement in both online and face‑to‑face settings, but higher achievement is observed in classroom settings.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "crossref:10.1186/s40561-024-00292-y",
+            "quote": "It was clear that AL improved the students’ achievement regardless of the modality. In addition, we conclude that students achieve better in AL courses in the classroom than in distance courses"
+          }
+        ],
+        "judgment": "supported",
+        "note": ""
+      },
+      {
+        "text": "Online team‑based learning can achieve academic outcomes comparable to face‑to‑face team‑based learning and surpass a flipped classroom approach.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "pubmed:38347571",
+            "quote": "Both online and in-class TBL groups demonstrated comparable academic outcomes and surpassed the FC group in academic performance"
+          }
+        ],
+        "judgment": "supported",
+        "note": ""
+      },
+      {
+        "text": "Students in online courses report higher engagement and satisfaction than those in face‑to‑face courses.",
+        "kind": "direct",
+        "citations": [
+          {
+            "paper_id": "crossref:10.1111/jcal.12258",
+            "quote": "Students in the online courses reported better understanding of the course structure, better communication with the course staff, watching the videos lessens more, and higher engagement and satisfaction"
+          }
+        ],
+        "judgment": "supported",
+        "note": ""
+      }
+    ]
+  },
+  "c01": {
+    "question": "Does mindfulness meditation reduce symptoms of depression in adults?",
+    "control": true,
+    "status": "insufficient_evidence",
+    "claims": []
+  },
+  "c02": {
+    "question": "Does online learning improve student academic performance compared with face-to-face teaching?",
+    "control": true,
+    "status": "insufficient_evidence",
+    "claims": []
+  },
+  "c03": {
+    "question": "What is the effect of high-intensity interval training on glycaemic control in type 2 diabetes?",
+    "control": true,
+    "status": "insufficient_evidence",
+    "claims": []
+  },
+  "_about": {
+    "judged_by": "AI assistant (Claude), 2026-12-25, from quotes and abstracts only; not yet spot-checked by a human",
+    "rules": "evaluation/README.md, 'Cited synthesis evaluation (Slice 5)'",
+    "clarification_after_seeing_outputs": "Descriptive detail from the same abstract (population label, setting, nerve names, time-frame qualifier) is accepted; an ADDITIONAL finding not in the quote makes a claim 'partly'. A claim that repeats a paper's own conclusion is 'supported' even when that conclusion overstates the paper's results; such cases are noted."
+  }
+}

@@ -222,6 +222,8 @@ async def test_errors_never_contain_the_key_the_url_or_the_prompt(http, llm_sett
         ('```json\n{"a": 1}\n```', {"a": 1}),
         ('```\n{"a": 1}\n```', {"a": 1}),
         ("{}", {}),
+        ('[{"a": 1}]', {"a": 1}),  # one object wrapped in a list
+        ('[\n{"a": 1}, "", ""]', {"a": 1}),  # ... with blank padding (seen from gpt-oss)
     ],
 )
 def test_json_answers_are_parsed(text, expected):
@@ -230,7 +232,8 @@ def test_json_answers_are_parsed(text, expected):
 
 @pytest.mark.parametrize(
     "text",
-    ["", "not json", '{"a": ', '{"a": 1} trailing prose', 'Sure! {"a": 1}', "[1, 2]", "42", '"text"', "null", "{'a': 1}", '{"a": 1}{"b": 2}', "[" * 5000],
+    ["", "not json", '{"a": ', '{"a": 1} trailing prose', 'Sure! {"a": 1}', "[1, 2]", "42", '"text"', "null", "{'a': 1}", '{"a": 1}{"b": 2}', "[" * 5000,
+     '[{"a": 1}, {"b": 2}]', '[{"a": 1}, "some prose"]', '[{"a": 1}, 3]', "[]", '[""]'],
 )
 def test_anything_that_is_not_exactly_one_json_object_is_rejected(text):
     with pytest.raises(LLMError) as info:

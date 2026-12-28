@@ -263,7 +263,9 @@ def chat(content) -> httpx.Response:
 
 def api(settings, **overrides) -> TestClient:
     update = {"ncbi_api_key": SecretStr("test-key"), "crossref_mailto": "ops@example.org", "llm_base_url": LLM_BASE, "llm_model": "test-open-model",
-              "llm_api_key": SecretStr(SECRET), "evidence_llm_top_n": 3, **overrides}
+              "llm_api_key": SecretStr(SECRET), "evidence_llm_top_n": 3,
+              "synthesis_top_k": 0,  # these tests count EXTRACTION requests; synthesis is tested in test_synthesis_pipeline.py
+              **overrides}
     return TestClient(create_app(settings.model_copy(update=update)))
 
 

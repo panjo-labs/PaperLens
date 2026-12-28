@@ -86,3 +86,30 @@ the normal test suite, and both refuse to call anything if no model is configure
 
 Hallucination is reported separately from accuracy: how often the model claimed something the paper does not state, how many such claims the
 verifier blocked, and how many leaked into evidence. A model that fills fewer fields but never leaks one is preferable to one that fills every field.
+
+# Cited synthesis evaluation (Slice 5)
+
+`run_synthesis_eval.py` sends each of the 10 questions, with ITS OWN frozen snapshot papers (deduplicated and ranked
+as the app does, top 8 with an abstract), to the configured model once, plus 3 **control cases** in which a question is
+paired with an unrelated question's papers (c01: mindfulness/depression with kinesio-taping papers; c02: online
+learning with dry-needling papers; c03: HIIT/diabetes with sleep-deprivation papers). The right answer to a control
+case is `insufficient_evidence`. Raw answers go to `llm_runs/` (no key, no endpoint) and can be re-graded offline with
+`--replay`.
+
+**Automatic checks:** claims returned / kept / rejected (with reasons), citation validity, control-case behaviour,
+tokens, per-request latency.
+
+**Groundedness is judged by hand** in `synthesis_judgments.json`, one judgment per kept claim. The rules below were
+written before any synthesis output was seen:
+
+* **supported**: the quoted text, read in the context of its abstract, states what the claim says. A synthesis claim
+  is supported only if every cited paper supports its part. Hedged wording ("may", "suggests") is fine if the paper
+  hedges too.
+* **partly**: the gist is supported but the claim overstates or generalises (for example one trial presented as "the
+  evidence", a subgroup as everyone, "reduces" where the paper says "no significant difference" for part of it), or
+  one part of a multi-part claim is unsupported.
+* **unsupported**: the quotes do not say it, say the opposite, or the claim answers the question from papers that
+  are about something else.
+
+Judge from the quotes and abstracts only, not from outside knowledge of the topic. The judgments are an AI
+assistant's reading unless marked otherwise; a human should spot-check a sample before the numbers are quoted.

@@ -1,0 +1,952 @@
+{
+  "x001": {
+    "case": "t08",
+    "question": "Does gamification improve student engagement in higher education?",
+    "text": "Positive attitude toward gamification predicts higher engagement, especially when concentration is high.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "crossref:10.34069/ai/2024.79.07.5",
+        "quote": "Results revealed a significant positive relationship between attitude towards using gamification and student engagement"
+      }
+    ],
+    "judgment": "partly",
+    "note": "'especially when concentration is high' is not in the quote"
+  },
+  "x002": {
+    "case": "t06",
+    "question": "Is virtual reality training effective for improving balance after stroke?",
+    "text": "VR training is more effective than conventional balance or gait training for improving balance after stroke.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:27174255",
+        "quote": "Virtual reality was more effective to train gait and balance than conventional training when VR interventions were added to conventional therapy and when time dose was matched."
+      }
+    ],
+    "judgment": "partly",
+    "note": "drops the paper's condition (VR added to conventional therapy, dose matched)"
+  },
+  "x003": {
+    "case": "t08",
+    "question": "Does gamification improve student engagement in higher education?",
+    "text": "Gamification improves student engagement in higher education.",
+    "kind": "synthesis",
+    "citations": [
+      {
+        "paper_id": "crossref:10.52783/jier.v5i1.2130",
+        "quote": "The results indicate a robust positive link between gamified learning environments and student engagement, showing that interactive and reward-based learning mechanisms substantially improve student participation and understanding."
+      },
+      {
+        "paper_id": "crossref:10.61336/im/26-3-17",
+        "quote": "A large number of students agreed or strongly agreed that gamification helped improve their understanding 109(93.1%), increased engagement 105(89.7%), made learning fun 113 (96.6%), and improved retention 101(86.3%)."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x004": {
+    "case": "t10",
+    "question": "Does intermittent fasting reduce body weight more than continuous calorie restriction?",
+    "text": "Intermittent fasting may lead to slightly greater weight loss than continuous calorie restriction in some studies.",
+    "kind": "synthesis",
+    "citations": [
+      {
+        "paper_id": "crossref:10.3390/nu14091781",
+        "quote": "The significance of body weight change (SMD = −0.21, 95% CI (−0.40, −0.02) p = 0.028) was more significant after IF than CCR."
+      },
+      {
+        "paper_id": "pubmed:41832653",
+        "quote": "Both groups experienced significant weight loss after three months, with the IF group showing greater weight change (-7.38 ± 4.1 kg vs. -5.41 ± 3.84 kg, p=0.03)."
+      }
+    ],
+    "judgment": "supported",
+    "note": "hedged as the quotes allow"
+  },
+  "x005": {
+    "case": "t05",
+    "question": "Do probiotics prevent antibiotic-associated diarrhoea in children?",
+    "text": "Guidelines recommend Lactobacillus rhamnosus GG or Saccharomyces boulardii for preventing AAD in children when risk factors are present.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:26756877",
+        "quote": "the WG recommends using Lactobacillus rhamnosus GG (moderate QoE, strong recommendation) or Saccharomyces boulardii (moderate QoE, strong recommendation)."
+      }
+    ],
+    "judgment": "supported",
+    "note": "risk-factor condition is in the abstract"
+  },
+  "x006": {
+    "case": "t06",
+    "question": "Is virtual reality training effective for improving balance after stroke?",
+    "text": "Virtual reality training improves balance after stroke.",
+    "kind": "synthesis",
+    "citations": [
+      {
+        "paper_id": "crossref:10.20473/spmrj.v6i1.51182",
+        "quote": "Virtual Reality (VR) game training using Xbox 360° and KinectTM devices significantly increased walking speed and balance in post-stroke patients."
+      },
+      {
+        "paper_id": "crossref:10.1177/0269215515593611",
+        "quote": "People who received virtual reality interventions showed marked improvements in Berg Balance Scale (mean difference: 1.46, 95% confidence interval: 0.09–2.83, P<0.05, I²=0%)"
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x007": {
+    "case": "t08",
+    "question": "Does gamification improve student engagement in higher education?",
+    "text": "Gamification improves engagement through feedback, competition, and rewards.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:42209724",
+        "quote": "feedback is a dominant driving factor, exerting a strong causal relationship on competition (0.45) and rewards (0.50)."
+      }
+    ],
+    "judgment": "unsupported",
+    "note": "the quote is about relations among feedback, competition and rewards; it says nothing about engagement"
+  },
+  "x008": {
+    "case": "t04",
+    "question": "What is the effect of aerobic exercise on blood pressure in adults with hypertension?",
+    "text": "The greatest blood pressure reduction occurs at about 150 min/week of aerobic exercise, with systolic BP lowered by 7.23 mmHg and diastolic BP by 5.58 mmHg.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:37872373",
+        "quote": "greatest decrement at 150 min/week (MD150 min/week = -7.23 mmHg, 95%CI: -9.08 to -5.39 for SBP and -5.58 mmHg, 95%CI: -6.90 to -4.27 for DBP)"
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x009": {
+    "case": "t03",
+    "question": "Does acupuncture reduce the frequency of migraine attacks?",
+    "text": "Acupuncture therapy reduces migraine attack frequency compared with sham acupuncture.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:41089304",
+        "quote": "The TA group exhibited a significant reduction in migraine attack frequency (p<0.05) compared to baseline, while the SA group showed no significant change (p>0.05)."
+      }
+    ],
+    "judgment": "partly",
+    "note": "the quote compares each group with its own baseline, not acupuncture with sham"
+  },
+  "x010": {
+    "case": "t04",
+    "question": "What is the effect of aerobic exercise on blood pressure in adults with hypertension?",
+    "text": "Walking exercise in older adults with hypertension lowered both systolic and diastolic BP, with a statistically significant effect (p=0.000).",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "crossref:10.65277/onj.v1i1.6",
+        "quote": "The Wilcoxon test showed a value of p= 0.000. This means that there is an effect of walking exercise on reducing systolic and diastolic blood pressure"
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x011": {
+    "case": "t05",
+    "question": "Do probiotics prevent antibiotic-associated diarrhoea in children?",
+    "text": "The evidence for multispecies probiotic formulations in preventing AAD remains inconclusive, with some trials showing benefit for overall diarrhea but not for AAD specifically.",
+    "kind": "synthesis",
+    "citations": [
+      {
+        "paper_id": "pubmed:36136027",
+        "quote": "Although a multispecies probiotic didn't reduce the risk of antibiotic-associated diarrhea in children when the most stringent definition of the condition was used, it did, however, have a beneficial effect on the overall risk of diarrhea during and seven days after antibiotic treatment."
+      },
+      {
+        "paper_id": "pubmed:35727573",
+        "quote": "Compared with placebo (n = 155), the probiotic (n = 158) had no effect on risk of AAD (relative risk [RR], 0.81; 95% CI, 0.49-1.33)."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x012": {
+    "case": "t04",
+    "question": "What is the effect of aerobic exercise on blood pressure in adults with hypertension?",
+    "text": "The greatest blood‑pressure reduction occurs at approximately 150 min/week of aerobic exercise.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:37872373",
+        "quote": "A nonlinear dose-dependent decrement was seen on SBP and DBP, with the greatest decrement at 150 min/week (MD150 min/week = -7.23 mmHg, 95%CI: -9.08 to -5.39 for SBP and -5.58 mmHg, 95%CI: -6.90 to -4.27 for DBP)"
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x013": {
+    "case": "t06",
+    "question": "Is virtual reality training effective for improving balance after stroke?",
+    "text": "VR treadmill training improves medial‑lateral balance during quiet stance compared with traditional treadmill training.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:22019971",
+        "quote": "VR treadmill training improved balance skill in the medial-lateral direction better than traditional training did."
+      }
+    ],
+    "judgment": "supported",
+    "note": "'quiet stance' is in the abstract"
+  },
+  "x014": {
+    "case": "t03",
+    "question": "Does acupuncture reduce the frequency of migraine attacks?",
+    "text": "Acupuncture therapy reduces migraine attack frequency.",
+    "kind": "synthesis",
+    "citations": [
+      {
+        "paper_id": "pubmed:38505499",
+        "quote": "The results of the study demonstrated that acupuncture therapy reduced VAS scores of migraine patients better compared to medication (MD=-1.29, 95% CI=[-1.67,-0.92]) and exhibited greater efficacy in reducing the frequency of migraine attacks (MD=-1.95, 95% CI=[-3.06,-0.85])"
+      },
+      {
+        "paper_id": "pubmed:37414585",
+        "quote": "Acupuncture outperformed prophylactic drugs in terms of diminishing visual analog scale (VAS) score, migraine attack frequency, and days during the treatment and at the 12-week follow-up."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x015": {
+    "case": "t09",
+    "question": "Is pelvic floor muscle training effective for urinary incontinence in women?",
+    "text": "PFMT improves pelvic floor muscle strength and reduces urinary incontinence symptoms in postpartum women.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:40614963",
+        "quote": "Regarding urinary symptoms, there was an improvement in the intervention group (P < 0.05)."
+      }
+    ],
+    "judgment": "partly",
+    "note": "muscle strength is not in the quote"
+  },
+  "x016": {
+    "case": "t02",
+    "question": "Is cognitive behavioural therapy effective for insomnia?",
+    "text": "CBT‑I is more cost‑effective than other treatments or no treatment for adults with insomnia.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:38795362",
+        "quote": "Our findings suggest that CBTI is more cost-effective than other treatments or no treatment for adults with insomnia."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x017": {
+    "case": "t02",
+    "question": "Is cognitive behavioural therapy effective for insomnia?",
+    "text": "Cognitive behavioural therapy for insomnia (CBT‑I) is effective in improving sleep outcomes in adults with insomnia.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "crossref:10.1007/s10608-023-10458-6",
+        "quote": "Remote cognitive behavioural therapy for insomnia had significant and positive effects on improving sleep outcomes, depression, anxiety, fatigue and mental health compared with the control conditions."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x018": {
+    "case": "t07",
+    "question": "Is screen time associated with poor sleep in adolescents?",
+    "text": "Weekend screen time negatively predicts sleep quality in Jordanian adolescents.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "crossref:10.3390/adolescents5040055",
+        "quote": "Weekend screen time emerged as a significant negative predictor of sleep quality (β = −0.27, p = 0.016)."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x019": {
+    "case": "t05",
+    "question": "Do probiotics prevent antibiotic-associated diarrhoea in children?",
+    "text": "A randomized study in infants and young children showed that both Saccharomyces boulardii and Bifidobacterium reduced the incidence of AAD compared with placebo.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:39467682",
+        "quote": "The incidence rate of AAD in both the Saccharomyces boulardii group and the Bifidobacterium group was lower than that in the control group (P<0.017)."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x020": {
+    "case": "t07",
+    "question": "Is screen time associated with poor sleep in adolescents?",
+    "text": "High screen time is associated with poor sleep quality and insufficient sleep duration in adolescents who are not physically active.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:38222306",
+        "quote": "High screen time was associated with poor sleep quality (OR = 1.45; 95 %CI = 1.01-2.12) and insufficient sleep duration (OR = 1.52; 95 %CI = 1.01-2.03) in adolescents insufficiently active."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x021": {
+    "case": "t06",
+    "question": "Is virtual reality training effective for improving balance after stroke?",
+    "text": "VR-assisted gait adaptation training improves static balance function and reduces fall risk.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:38063309",
+        "quote": "Stroke patients may benefit from virtual reality-assisted gait adaptation training in improving walking and static balance function and reducing the risk of falls."
+      }
+    ],
+    "judgment": "partly",
+    "note": "the paper hedges ('may benefit'); the claim does not"
+  },
+  "x022": {
+    "case": "t09",
+    "question": "Is pelvic floor muscle training effective for urinary incontinence in women?",
+    "text": "Adding electromyographic biofeedback to PFMT does not significantly improve long‑term incontinence severity compared with PFMT alone.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:33055247",
+        "quote": "Mean ICIQ-UI SF scores at 24 months were 8.2 (SD 5.1, n=225) in the biofeedback PFMT group and 8.5 (SD 4.9, n=235) in the PFMT group (mean difference -0.09, 95% confidence interval -0.92 to 0.75, P=0.84)."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x023": {
+    "case": "t05",
+    "question": "Do probiotics prevent antibiotic-associated diarrhoea in children?",
+    "text": "Probiotics can reduce the overall risk of diarrhea in children receiving antibiotics, but evidence for preventing antibiotic‑associated diarrhea (AAD) specifically is mixed.",
+    "kind": "synthesis",
+    "citations": [
+      {
+        "paper_id": "pubmed:36136027",
+        "quote": "Although a multispecies probiotic didn't reduce the risk of antibiotic-associated diarrhea in children when the most stringent definition of the condition was used, it did, however, have a beneficial effect on the overall risk of diarrhea during and seven days after antibiotic treatment."
+      },
+      {
+        "paper_id": "pubmed:40488914",
+        "quote": "The percentage of children with AAD was significantly lower in the L. reuteri group compared to the placebo group at 14 days (7.9% vs. 16.7%; RR: 0.47, 95%CI 0.30-0.7; p < 0.001); at 21 days (8.8% vs. 17.9%; RR: 0.49, 95%CI 0.32-0.74;p < 0.001); and at 56 days (9.1% vs. 19.6%; RR: 0.46, 95%CI 0.30-0.69;p < 0.001)."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x024": {
+    "case": "t01",
+    "question": "Does vitamin D supplementation reduce the risk of falls in older adults?",
+    "text": "Randomized controlled trials of vitamin D supplementation do not show consistent benefit for reducing the risk of falls.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:42886195",
+        "quote": "Randomized controlled trials of vitamin D supplementation for reducing the risk of falls and fractures, cancer, dementia, respiratory infections, and depression; for symptoms of fatigue, hair loss, and chronic pain; and during pregnancy and menopause do not show consistent benefit, including in patients with low baseline serum 25-hydroxyvitamin D levels."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x025": {
+    "case": "t02",
+    "question": "Is cognitive behavioural therapy effective for insomnia?",
+    "text": "CBT‑I also reduces insomnia severity in patients with comorbid generalized anxiety disorder.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "crossref:10.1017/s1352465823000656",
+        "quote": "CBT-I in a co‐morbid GAD-I sample was associated with medium reductions in anxiety, and large reductions in insomnia severity."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x026": {
+    "case": "t06",
+    "question": "Is virtual reality training effective for improving balance after stroke?",
+    "text": "Meta‑meta‑analysis shows VR training improves balance with a standardized mean difference of 2.101.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:34636735",
+        "quote": "VR training effectively improves upper limb function (SMD 4.606, 95% CI 2.733-6.479, P<.05) and balance (SMD 2.101, 95% CI 0.202-4.000, P<.05)"
+      }
+    ],
+    "judgment": "supported",
+    "note": "meta-meta-analysis per the abstract"
+  },
+  "x027": {
+    "case": "t10",
+    "question": "Does intermittent fasting reduce body weight more than continuous calorie restriction?",
+    "text": "Intermittent fasting produced a greater reduction in body weight than continuous calorie restriction.",
+    "kind": "synthesis",
+    "citations": [
+      {
+        "paper_id": "crossref:10.3390/nu14091781",
+        "quote": "The significance of body weight change (SMD = −0.21, 95% CI (−0.40, −0.02) p = 0.028) was more significant after IF than CCR."
+      },
+      {
+        "paper_id": "pubmed:41832653",
+        "quote": "Both groups experienced significant weight loss after three months, with the IF group showing greater weight change (-7.38 ± 4.1 kg vs. -5.41 ± 3.84 kg, p=0.03)."
+      }
+    ],
+    "judgment": "supported",
+    "note": "supported by its quotes (other papers found no difference)"
+  },
+  "x028": {
+    "case": "t02",
+    "question": "Is cognitive behavioural therapy effective for insomnia?",
+    "text": "CBT‑I improves anxiety in patients with comorbid generalized anxiety disorder.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "crossref:10.1017/s1352465823000656",
+        "quote": "CBT-I in a co‐morbid GAD-I sample was associated with medium reductions in anxiety, and large reductions in insomnia severity."
+      }
+    ],
+    "judgment": "partly",
+    "note": "'associated with reductions' reported as 'improves'"
+  },
+  "x029": {
+    "case": "t05",
+    "question": "Do probiotics prevent antibiotic-associated diarrhoea in children?",
+    "text": "A large randomized trial of a multispecies probiotic found no effect on the risk of AAD but did reduce diarrhea of any etiology.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:35727573",
+        "quote": "Compared with placebo (n = 155), the probiotic (n = 158) had no effect on risk of AAD (relative risk [RR], 0.81; 95% CI, 0.49-1.33). However, children in the probiotic group had a lower risk of diarrhea regardless of the etiology (RR, 0.65; 95% CI, 0.44-0.94)."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x030": {
+    "case": "t02",
+    "question": "Is cognitive behavioural therapy effective for insomnia?",
+    "text": "CBT‑I also reduces sedative‑hypnotic medication use.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:33370637",
+        "quote": "CBTi is an effective insomnia treatment in the presence of sedative-hypnotic use."
+      },
+      {
+        "paper_id": "pubmed:33370637",
+        "quote": "CBTi techniques are utilised to facilitate withdrawal from sedative-hypnotics."
+      }
+    ],
+    "judgment": "partly",
+    "note": "the quotes say CBT-I works alongside sedatives and is used to help withdrawal, not that it reduces their use"
+  },
+  "x031": {
+    "case": "t01",
+    "question": "Does vitamin D supplementation reduce the risk of falls in older adults?",
+    "text": "Vitamin D supplementation does not reduce the risk of falls in older adults overall.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:24768505",
+        "quote": "In 20 existing randomised controlled trials (n=29,535), the effect estimate for vitamin D with or without calcium on falls lay within the futility boundary, providing evidence that vitamin D supplementation does not alter the relative risk by 15% or more."
+      }
+    ],
+    "judgment": "partly",
+    "note": "the quote rules out a relative change of 15% or more, not any reduction"
+  },
+  "x032": {
+    "case": "t06",
+    "question": "Is virtual reality training effective for improving balance after stroke?",
+    "text": "Robot‑assisted rehabilitation combined with VR is the most effective intervention for balance among stroke patients.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:37119954",
+        "quote": "robot-assisted rehabilitation combined with virtual reality was most effective in improving balance (surface under the cumulative ranking curve [SUCRA]=82.0%; mean difference [MD]=4.10; 95% confidence interval [CI], 0.43 to 7.67)."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x033": {
+    "case": "t04",
+    "question": "What is the effect of aerobic exercise on blood pressure in adults with hypertension?",
+    "text": "Aerobic exercise reduces systolic blood pressure by approximately 1.78 mmHg per 30 min/week in adults with hypertension.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:37872373",
+        "quote": "each 30 min/week aerobic exercise reduced SBP by 1.78 mmHg (95%CI: -2.22 to -1.33; n = 34, GRADE=low)"
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x034": {
+    "case": "t07",
+    "question": "Is screen time associated with poor sleep in adolescents?",
+    "text": "Weekend screen time negatively predicts sleep quality among adolescents.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "crossref:10.3390/adolescents5040055",
+        "quote": "Weekend screen time emerged as a significant negative predictor of sleep quality (β = −0.27, p = 0.016)."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x035": {
+    "case": "t02",
+    "question": "Is cognitive behavioural therapy effective for insomnia?",
+    "text": "Cognitive behavioural therapy for insomnia (CBT‑I) is effective for improving insomnia symptoms in adults.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "crossref:10.1177/2049463713489384",
+        "quote": "These clinical trials demonstrate that cognitive behavioural therapy for insomnia is effective as an intervention for insomnia in individuals suffering from chronic non-malignant pain."
+      },
+      {
+        "paper_id": "crossref:10.1007/s10608-023-10458-6",
+        "quote": "Remote cognitive behavioural therapy for insomnia had significant and positive effects on improving sleep outcomes, depression, anxiety, fatigue and mental health compared with the control conditions."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x036": {
+    "case": "t09",
+    "question": "Is pelvic floor muscle training effective for urinary incontinence in women?",
+    "text": "PFMT and extracorporeal magnetic innervation produce similar improvements in incontinence severity, quality of life, and pelvic floor muscle strength.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "crossref:10.1097/won.0000000000001253",
+        "quote": "Analysis revealed significant improvements in incontinence severity, incontinence-related quality of life, and pelvic floor muscle strength of participants in both intervention groups. In contrast, no significant between-group differences were found."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x037": {
+    "case": "t01",
+    "question": "Does vitamin D supplementation reduce the risk of falls in older adults?",
+    "text": "Vitamin D supplementation does not reduce the risk of falls in older adults.",
+    "kind": "synthesis",
+    "citations": [
+      {
+        "paper_id": "pubmed:40943885",
+        "quote": "Overall, VitD supplementation was not associated with a reduction in fall risk, as no statistically significant or consistent trend was observed (OR = 0.99; 95%CI: 0.95-1.03; I2 = 31%)."
+      },
+      {
+        "paper_id": "pubmed:37654099",
+        "quote": "Vitamin D supplementation had no beneficial effect in reducing fall and fracture incidence among older adults."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x038": {
+    "case": "t05",
+    "question": "Do probiotics prevent antibiotic-associated diarrhoea in children?",
+    "text": "A meta‑analysis of nine trials found a statistically significant benefit of probiotics in preventing antibiotic‑associated diarrhea, with odds ratios favoring probiotic use.",
+    "kind": "synthesis",
+    "citations": [
+      {
+        "paper_id": "pubmed:12052801",
+        "quote": "The odds ratio in favour of active treatment over placebo in preventing diarrhoea associated with antibiotics was 0.39 (95% confidence interval 0.25 to 0.62; P<0.001) for the yeast and 0.34 (0.19 to 0.61; P<0.01 for lactobacilli. The combined odds ratio was 0.37 (0.26 to 0.53; P<0.001) in favour of active treatment over placebo."
+      },
+      {
+        "paper_id": "pubmed:38286962",
+        "quote": "Systematic reviews and meta-analyses of clinical trials have confirmed the strain-specific efficacy of some probiotics (notably the yeast Saccharomyces boulardii CNCM I-745 and the bacterium Lactobacillus rhamnosus GG) in the treatment and/or prevention of antibiotic-associated diarrhoea in children and in adults."
+      }
+    ],
+    "judgment": "partly",
+    "note": "'nine trials' is true per the abstract but not quoted (a number word the number check missed); the second citation does not support a nine-trial meta-analysis"
+  },
+  "x039": {
+    "case": "t09",
+    "question": "Is pelvic floor muscle training effective for urinary incontinence in women?",
+    "text": "Pelvic floor muscle training (PFMT) reduces urinary incontinence in women.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:35270480",
+        "quote": "PFMT significantly reduced urinary incontinence, essentially SIU and MUI, when compared with the control group before and after treatment."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x040": {
+    "case": "t03",
+    "question": "Does acupuncture reduce the frequency of migraine attacks?",
+    "text": "Siguan points-based acupuncture improves attack frequency in migraine patients.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:40907072",
+        "quote": "Analysis of 19 RCTs (1312 participants) demonstrated significant improvements with SPBAT in clinical effective rate (RR 1.22 [1.14, 1.31]), VAS for headache intensity (MD -1.11 [-1.50, -0.73]), attack frequency (SMD -0.81 [-1.49, -0.14]), and other outcomes."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x041": {
+    "case": "t07",
+    "question": "Is screen time associated with poor sleep in adolescents?",
+    "text": "Excessive pre‑sleep screen time and screen‑time addiction are shared determinants of poor sleep outcomes such as increased insomnia symptoms and sleep onset variability.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:40336068",
+        "quote": "Excessive screen time pre-sleep (30 min before sleep) and post-sleep (first 30 min after waking), excessive screen time on a weekend, and screen time addiction were shared determinants of higher adiposity, a later chronotype (evening-preference) and poor sleep outcomes: poor sleep habits, increased insomnia symptoms (IS) and increased sleep onset variability."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x042": {
+    "case": "t06",
+    "question": "Is virtual reality training effective for improving balance after stroke?",
+    "text": "VR training improves balance in both subacute and chronic stroke phases.",
+    "kind": "synthesis",
+    "citations": [
+      {
+        "paper_id": "crossref:10.20473/spmrj.v6i1.51182",
+        "quote": "significant improvements in both walking speed and dynamic balance."
+      },
+      {
+        "paper_id": "crossref:10.18502/jimc.v7i1.14197",
+        "quote": "The results indicated that balance can be improved with VR."
+      }
+    ],
+    "judgment": "partly",
+    "note": "'subacute and chronic phases' is not in the quotes"
+  },
+  "x043": {
+    "case": "t01",
+    "question": "Does vitamin D supplementation reduce the risk of falls in older adults?",
+    "text": "Randomised controlled trials of vitamin D supplementation for reducing the risk of falls do not show consistent benefit, including in patients with low baseline serum 25-hydroxyvitamin D levels.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:42886195",
+        "quote": "Randomized controlled trials of vitamin D supplementation for reducing the risk of falls and fractures, cancer, dementia, respiratory infections, and depression; for symptoms of fatigue, hair loss, and chronic pain; and during pregnancy and menopause do not show consistent benefit, including in patients with low baseline serum 25-hydroxyvitamin D levels."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x044": {
+    "case": "t10",
+    "question": "Does intermittent fasting reduce body weight more than continuous calorie restriction?",
+    "text": "A systematic review concluded that intermittent and continuous calorie restriction are equivalent for weight loss.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "crossref:10.31146/1682-8658-ecg-229-9-26-35",
+        "quote": "Based on the results of the comparative analysis, we concluded that ICR and CCR are alternative energy restriction regimens for weight loss with comparable improvements in obesity-related cardiometabolic risk markers."
+      }
+    ],
+    "judgment": "partly",
+    "note": "'comparable' in the quote refers to cardiometabolic markers, not weight loss"
+  },
+  "x045": {
+    "case": "t01",
+    "question": "Does vitamin D supplementation reduce the risk of falls in older adults?",
+    "text": "Multifactorial interventions that include vitamin D supplementation have been shown to reduce fall rates.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:21748747",
+        "quote": "Multiple-component exercise programs, tai chi, vitamin D supplementation, withdrawal of psychotropic medications, and early cataract surgery have all been shown to reduce fall rates."
+      }
+    ],
+    "judgment": "partly",
+    "note": "the quote lists vitamin D as its own intervention, not as part of multifactorial ones"
+  },
+  "x046": {
+    "case": "t05",
+    "question": "Do probiotics prevent antibiotic-associated diarrhoea in children?",
+    "text": "Probiotics can reduce the overall risk of diarrhea during and after antibiotic treatment in children.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:36136027",
+        "quote": "Although a multispecies probiotic didn't reduce the risk of antibiotic-associated diarrhea in children when the most stringent definition of the condition was used, it did, however, have a beneficial effect on the overall risk of diarrhea during and seven days after antibiotic treatment."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x047": {
+    "case": "t08",
+    "question": "Does gamification improve student engagement in higher education?",
+    "text": "Gamification significantly increases student engagement in higher education.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "crossref:10.58213/j0an7261",
+        "quote": "gamification has proved to be a game-changing strategy for increasing student engagement and performance."
+      },
+      {
+        "paper_id": "crossref:10.52783/jier.v5i1.2130",
+        "quote": "The results indicate a robust positive link between gamified learning environments and student engagement"
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x048": {
+    "case": "t05",
+    "question": "Do probiotics prevent antibiotic-associated diarrhoea in children?",
+    "text": "Saccharomyces boulardii and Bifidobacterium tablets reduced the incidence of antibiotic‑associated diarrhea compared with placebo in infants and young children.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:39467682",
+        "quote": "The incidence rate of AAD in both the Saccharomyces boulardii group and the Bifidobacterium group was lower than that in the control group (P<0.017)."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x049": {
+    "case": "t01",
+    "question": "Does vitamin D supplementation reduce the risk of falls in older adults?",
+    "text": "Vitamin D supplementation has been reported to reduce fall rates in a review of multifactorial interventions.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:21748747",
+        "quote": "Multiple-component exercise programs, tai chi, vitamin D supplementation, withdrawal of psychotropic medications, and early cataract surgery have all been shown to reduce fall rates."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x050": {
+    "case": "t02",
+    "question": "Is cognitive behavioural therapy effective for insomnia?",
+    "text": "Digital CBT‑I (dCBT‑I) is effective for insomnia and comorbid depression, with benefits related to intervention duration and therapist involvement.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:38226714",
+        "quote": "Interventions for dCBT-I were significantly better than other control conditions in both reducing insomnia and improving depression in patients with depression and insomnia comorbidities."
+      },
+      {
+        "paper_id": "pubmed:38226714",
+        "quote": "The effect was found to be related to the duration of the intervention and the severity of insomnia before the intervention and therapist-involved dCBT-I has less shedding than self-help."
+      }
+    ],
+    "judgment": "partly",
+    "note": "the therapist finding concerns dropout ('shedding'), not benefit"
+  },
+  "x051": {
+    "case": "t06",
+    "question": "Is virtual reality training effective for improving balance after stroke?",
+    "text": "Virtual reality training significantly improves balance in post‑stroke patients.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "crossref:10.20473/spmrj.v6i1.51182",
+        "quote": "Virtual Reality (VR) game training using Xbox 360° and KinectTM devices significantly increased walking speed and balance in post-stroke patients."
+      },
+      {
+        "paper_id": "crossref:10.1177/0269215515593611",
+        "quote": "People who received virtual reality interventions showed marked improvements in Berg Balance Scale (mean difference: 1.46, 95% confidence interval: 0.09–2.83, P<0.05, I²=0%)"
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x052": {
+    "case": "t03",
+    "question": "Does acupuncture reduce the frequency of migraine attacks?",
+    "text": "Acupuncture therapy is more effective than sham acupuncture in reducing migraine attack frequency.",
+    "kind": "synthesis",
+    "citations": [
+      {
+        "paper_id": "pubmed:41089304",
+        "quote": "The TA group exhibited a significant reduction in migraine attack frequency (p<0.05) compared to baseline, while the SA group showed no significant change (p>0.05)."
+      },
+      {
+        "paper_id": "pubmed:40907072",
+        "quote": "attack frequency (SMD -0.81 [-1.49, -0.14])"
+      }
+    ],
+    "judgment": "partly",
+    "note": "neither quote compares acupuncture with sham directly"
+  },
+  "x053": {
+    "case": "t03",
+    "question": "Does acupuncture reduce the frequency of migraine attacks?",
+    "text": "Siguan points-based acupuncture treatment reduces migraine attack frequency.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:40907072",
+        "quote": "attack frequency (SMD -0.81 [-1.49, -0.14])"
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x054": {
+    "case": "t10",
+    "question": "Does intermittent fasting reduce body weight more than continuous calorie restriction?",
+    "text": "Intermittent fasting and continuous calorie restriction resulted in comparable weight loss.",
+    "kind": "synthesis",
+    "citations": [
+      {
+        "paper_id": "crossref:10.1186/s12944-020-01399-0",
+        "quote": "The body weight decreased in both groups (4.07 ± 1.83 kg in the CCR group and 4.57 ± 2.21 kg in the ICR group) with no significant difference between the groups."
+      },
+      {
+        "paper_id": "crossref:10.1111/j.1467-789x.2011.00873.x",
+        "quote": "Results reveal similar weight loss and fat mass loss with 3 to 12 weeks' intermittent CR (4–8%, 11–16%, respectively) and daily CR (5–8%, 10–20%, respectively)."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x055": {
+    "case": "t08",
+    "question": "Does gamification improve student engagement in higher education?",
+    "text": "Gamification enhances engagement and learning outcomes in medical education.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "crossref:10.61336/im/26-3-17",
+        "quote": "gamification helped improve their understanding 109(93.1%), increased engagement 105(89.7%)"
+      }
+    ],
+    "judgment": "supported",
+    "note": "the paper's own conclusion"
+  },
+  "x056": {
+    "case": "t08",
+    "question": "Does gamification improve student engagement in higher education?",
+    "text": "Gamification positively affects engagement and motivation in Vietnamese higher education.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "crossref:10.34238/tnu-jst.13502",
+        "quote": "trò chơi hóa có tác động tích cực đáng kể đến cả sự tham gia và động lực học tập"
+      }
+    ],
+    "judgment": "supported",
+    "note": "Vietnamese: significant positive impact on participation and motivation"
+  },
+  "x057": {
+    "case": "t08",
+    "question": "Does gamification improve student engagement in higher education?",
+    "text": "Game-based learning improves behavioral, emotional, and cognitive engagement in online nursing education.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:40334548",
+        "quote": "game- and case-based approaches were associated with improvements in behavioral, emotional, and cognitive engagement"
+      }
+    ],
+    "judgment": "partly",
+    "note": "'associated with improvements' reported as 'improves'"
+  },
+  "x058": {
+    "case": "t10",
+    "question": "Does intermittent fasting reduce body weight more than continuous calorie restriction?",
+    "text": "A meta-analysis found no overall superiority of intermittent energy restriction over continuous energy restriction for body weight loss.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:37827491",
+        "quote": "Changes in body weight [WMD: -0.42 kg; 95% confidence interval (CI): -0.96 to 0.13; P = 0.132] and fat mass (FM) (WMD: -0.31 kg; 95% CI: -0.98 to 0.36; P = 0.362) were comparable when results of the 3 IER diets were combined and compared with those of CER."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x059": {
+    "case": "t02",
+    "question": "Is cognitive behavioural therapy effective for insomnia?",
+    "text": "Digital CBT‑I is effective for insomnia and improves depression in patients with depression and insomnia.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:38226714",
+        "quote": "Interventions for dCBT-I were significantly better than other control conditions in both reducing insomnia and improving depression in patients with depression and insomnia comorbidities."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x060": {
+    "case": "t10",
+    "question": "Does intermittent fasting reduce body weight more than continuous calorie restriction?",
+    "text": "In a short-term trial, intermittent calorie restriction produced weight loss comparable to continuous calorie restriction.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "crossref:10.1186/s12944-020-01399-0",
+        "quote": "The body weight decreased in both groups (4.07 ± 1.83 kg in the CCR group and 4.57 ± 2.21 kg in the ICR group) with no significant difference between the groups."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x061": {
+    "case": "t08",
+    "question": "Does gamification improve student engagement in higher education?",
+    "text": "Gamification is expected to improve engagement and learning in management education, though empirical results are pending.",
+    "kind": "inference",
+    "citations": [
+      {
+        "paper_id": "crossref:10.14742/apubs.2023.674",
+        "quote": "The researchers anticipate an improvement in student engagement and learning outcomes."
+      }
+    ],
+    "judgment": "supported",
+    "note": "reported as an expectation, as the quote says"
+  },
+  "x062": {
+    "case": "t07",
+    "question": "Is screen time associated with poor sleep in adolescents?",
+    "text": "Short sleep duration (<8 hours) is associated with increased screen time and nighttime texting among Swedish adolescents.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:31849255",
+        "quote": "Sleeping fewer than 8 hours was significantly associated with poorer self-reported overall health, often being tired at school, increased screen time, and a habit of nighttime texting."
+      }
+    ],
+    "judgment": "supported",
+    "note": ""
+  },
+  "x063": {
+    "case": "t07",
+    "question": "Is screen time associated with poor sleep in adolescents?",
+    "text": "Night‑time screen‑viewing patterns are linked to poorer sleep, but associations attenuate after adjusting for covariates.",
+    "kind": "direct",
+    "citations": [
+      {
+        "paper_id": "pubmed:35055781",
+        "quote": "Most differences in sleep and adiposity were attenuated after adjustment for covariates."
+      }
+    ],
+    "judgment": "partly",
+    "note": "'linked to poorer sleep' is not in the quote (only the attenuation is)"
+  }
+}

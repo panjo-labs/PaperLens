@@ -2,26 +2,51 @@ import asyncio
 import logging
 import time
 from collections import Counter
-from collections.abc import Callable, Sequence
+from collections import OrderedDict
+from collections.abc import AsyncIterator, Callable, Sequence
 
 from app.llm.base import LLMError
 from app.providers.base import AcademicSearchProvider, ProviderError
 from app.schemas.evidence import Evidence
 from app.schemas.paper import Paper
-from app.schemas.research import LLM_STATUS_KEY, ProviderStatus, ResearchResponse
+from app.schemas.research import LLM_STATUS_KEY, SYNTHESIS_STATUS_KEY, ProviderStatus, ResearchResponse
+from app.schemas.synthesis import Synthesis
 from app.services.deduplicator import deduplicate
 from app.services.evidence.base import EvidenceExtractor
 from app.services.evidence.hybrid import merge_llm_evidence
 from app.services.evidence.llm_extractor import LLMEvidenceExtractor
 from app.services.query_processor import ProcessedQuery, process_question
 from app.services.ranker import rank_papers
+from app.services.synthesis import EvidenceSynthesizer, unavailable_synthesis
 
 logger = logging.getLogger(__name__)
+
+class ResponseCache:
+    """Remembers complete answers for a while, so asking the same question again costs no searches and no model calls."""
+
+    def __init__(self, ttl_seconds: float, max_entries: int = 128) -> None:
+        self._ttl, self._max = ttl_seconds, max_entries
+        self._items: OrderedDict[str, tuple[float, ResearchResponse]] = OrderedDict()
+
+    def get(self, key: str) -> ResearchResponse | None:
+        item = self._items.get(key)
+        if item is None or time.monotonic() - item[0] > self._ttl:
+            self._items.pop(key, None)
+            return None
+        self._items.move_to_end(key)
+        return item[1]
+
+    def put(self, key: str, response: ResearchResponse) -> None:
+        self._items[key] = (time.monotonic(), response)
+        self._items.move_to_end(key)
+        while len(self._items) > self._max:
+            self._items.popitem(last=False)  # forget the least recently used
 
 
 class ResearchOrchestrator:
     """Runs the research workflow:
-    question -> query -> provider searches (concurrent) -> deduplicate -> rank -> evidence extraction.
+    question -> query -> provider searches (concurrent) -> deduplicate -> rank -> evidence extraction
+    -> cited synthesis (optional, one model request).
 
     It only knows about the generic `AcademicSearchProvider` interface, never about PubMed or
     Crossref specifically. Adding a new source = adding it to the `providers` list.
@@ -38,6 +63,9 @@ class ResearchOrchestrator:
         llm_extractor: LLMEvidenceExtractor | None = None,
         evidence_llm_top_n: int = 5,
         llm_time_budget: float | None = None,
+        synthesizer: EvidenceSynthesizer | None = None,
+        synthesis_time_budget: float | None = None,
+        cache: ResponseCache | None = None,
     ) -> None:
         self._providers = list(providers)
         self._process = query_processor
@@ -50,11 +78,34 @@ class ResearchOrchestrator:
         self._llm = llm_extractor
         self._llm_top_n = evidence_llm_top_n  # how many papers (that have an abstract) may be sent to the model
         self._llm_budget = llm_time_budget  # max seconds for the whole model stage (None = no limit)
+        # Optional cited answer written from the ranked papers; checked claim by claim before it is returned.
+        self._synthesizer = synthesizer
+        self._synthesis_budget = synthesis_time_budget
+        self._cache = cache  # None = every request runs the whole workflow (the default; tests rely on it)
+
+    def prepare(self, question: str) -> ProcessedQuery:
+        """Step 1: turn the question into a search query. Raises InvalidQueryError if it has no searchable terms."""
+        return self._process(question)
 
     async def research(self, question: str) -> ResearchResponse:
-        """Raises InvalidQueryError if the question has no searchable terms."""
-        # Step 1: turn the question into a search query.
-        processed = self._process(question)
+        """The whole workflow at once. Raises InvalidQueryError if the question has no searchable terms."""
+        response = None
+        async for _stage, response in self.stages(self.prepare(question)):
+            pass
+        return response
+
+    async def stages(self, processed: ProcessedQuery) -> AsyncIterator[tuple[str, ResearchResponse]]:
+        """The workflow as it progresses, for streaming: yields (stage, response so far) after each step.
+
+        Stages, in order: "papers" (retrieval done), "evidence", then "synthesis_started" and "synthesis" when a model
+        writes the answer, and finally "done" with the complete response. A cached answer yields the same stages at once.
+        """
+        key = " ".join(processed.original.lower().split())
+        cached = self._cache.get(key) if self._cache is not None else None
+        if cached is not None:
+            for stage in ("papers", "evidence", "synthesis", "done") if cached.synthesis else ("papers", "evidence", "done"):
+                yield stage, cached
+            return
 
         # Step 2: search ALL providers at the same time. gather() starts them together and
         # waits for all of them, so total time = the slowest provider, not the sum.
@@ -85,19 +136,48 @@ class ResearchOrchestrator:
             len(combined) - len(unique),
             (time.perf_counter() - started) * 1000,
         )
+        response = ResearchResponse(question=processed.original, queries_used=[processed.search_query], papers=papers, provider_status=statuses)
+        yield "papers", response
 
         # Step 6: structured evidence for each ranked paper (works on data we already have: no network).
         evidence, llm_status = await self._extract_evidence(papers)
         if llm_status is not None:
             statuses[LLM_STATUS_KEY] = llm_status
+        response = response.model_copy(update={"evidence": evidence, "provider_status": dict(statuses)})
+        yield "evidence", response
 
-        return ResearchResponse(
-            question=processed.original,
-            queries_used=[processed.search_query],
-            papers=papers,
-            provider_status=statuses,
-            evidence=evidence,
-        )
+        # Step 7: the cited answer. It reads papers and evidence but never changes them.
+        if self._synthesizer is not None:
+            yield "synthesis_started", response
+            synthesis, synthesis_status = await self._synthesize(processed.original, papers, evidence)
+            statuses[SYNTHESIS_STATUS_KEY] = synthesis_status
+            response = response.model_copy(update={"synthesis": synthesis, "provider_status": dict(statuses)})
+            yield "synthesis", response
+
+        if self._cache is not None and all(s.status == "ok" for s in statuses.values()):
+            self._cache.put(key, response)  # only complete successes: a transient failure must not be remembered
+        yield "done", response
+
+    async def _synthesize(self, question: str, papers: Sequence[Paper], evidence: dict[str, Evidence]) -> tuple[Synthesis, ProviderStatus]:
+        """The cited answer and the status of that stage. A model failure gives an 'unavailable' answer that says why in
+        plain words (and shows no claims, never unchecked ones); papers and evidence are untouched."""
+        started = time.perf_counter()
+        try:
+            synthesis = await asyncio.wait_for(self._synthesizer.synthesize(question, papers, evidence), timeout=self._synthesis_budget)
+        except asyncio.TimeoutError:
+            kind = "timeout"
+        except LLMError as exc:
+            kind = exc.kind  # the kind only: no URL, key, prompt or raw answer is ever reported
+        except Exception:
+            logger.exception("Unexpected error in the synthesis stage")
+            kind = "unexpected error"
+        else:
+            logger.info("synthesis: %s, %d claims (%d rejected) in %.1f ms", synthesis.status, len(synthesis.claims),
+                        synthesis.rejected_claims, (time.perf_counter() - started) * 1000)
+            return synthesis, ProviderStatus(status="ok", paper_count=len(synthesis.papers_considered))
+        logger.warning("synthesis failed (%s)", kind)
+        unavailable = unavailable_synthesis(kind, self._synthesizer.name, "The papers and their evidence below are still complete.")
+        return unavailable, ProviderStatus(status="error", error=f"synthesis failed ({kind}); papers and evidence are unaffected")
 
     async def _extract_evidence(self, papers: Sequence[Paper]) -> tuple[dict[str, Evidence], ProviderStatus | None]:
         """Evidence per paper id, in ranked order, plus the status of the model stage (None if it did not run).

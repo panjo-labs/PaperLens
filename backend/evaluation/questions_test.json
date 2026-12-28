@@ -1,0 +1,12 @@
+[
+  {"id": "t01", "question": "Does vitamin D supplementation reduce the risk of falls in older adults?"},
+  {"id": "t02", "question": "Is cognitive behavioural therapy effective for insomnia?"},
+  {"id": "t03", "question": "Does acupuncture reduce the frequency of migraine attacks?"},
+  {"id": "t04", "question": "What is the effect of aerobic exercise on blood pressure in adults with hypertension?"},
+  {"id": "t05", "question": "Do probiotics prevent antibiotic-associated diarrhoea in children?"},
+  {"id": "t06", "question": "Is virtual reality training effective for improving balance after stroke?"},
+  {"id": "t07", "question": "Is screen time associated with poor sleep in adolescents?"},
+  {"id": "t08", "question": "Does gamification improve student engagement in higher education?"},
+  {"id": "t09", "question": "Is pelvic floor muscle training effective for urinary incontinence in women?"},
+  {"id": "t10", "question": "Does intermittent fasting reduce body weight more than continuous calorie restriction?"}
+]

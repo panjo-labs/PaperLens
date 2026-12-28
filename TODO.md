@@ -15,15 +15,49 @@ Design lives in `ARCHITECTURE.md`; requirements in `PROJECT_SPEC.md`; measured r
       `EVIDENCE_LLM_TOP_N` limit, graceful failure with `provider_status["llm"]`, model-vs-rules evaluation harness, live smoke script.
       **Evaluated live once** (2026-12-24, `gpt-oss-20b` on Groq free tier, 10 held-out papers): hybrid 69/80 (86%) vs rules 62/80 (78%),
       but 4 fabricated values vs 0. See `backend/evaluation/LLM_EVIDENCE_RESULTS.md`.
+- [x] **Slice 5 (code and tests)** - cited synthesis: one model request per question over the top-k papers with an abstract,
+      claims citing papers by label with verbatim quotes, deterministic citation validation (unknown label, non-verbatim quote, number
+      not in quotes, one-paper "synthesis" -> claim dropped), `insufficient_evidence` fallback, `synthesis` field, `provider_status["synthesis"]`,
+      evaluation harness with 3 control cases. **Evaluated live once** (2026-12-25): citation validity 13/13, controls 3/3,
+      groundedness 34/45 supported (76%, target 90% not met), 3 unsupported. See `backend/evaluation/SYNTHESIS_RESULTS.md`.
 
 ## Next
+
+- [x] **Measured Slice 5b blind** (2026-12-28): 82% supported (18/22), 0 unsupported, vs 69% (29/42), 1 unsupported before. Below the
+      90% target; small sample. `SYNTHESIS_RESULTS.md` section 5.
+- [x] **Evaluated /compare on 6 pairs**: 3 supported, 2 partly, 0 unsupported of 5 kept; 2 pairs "insufficient".
+- [ ] **Groundedness is still below target.** Remaining errors are overstatements: causal wording for associations, a dropped condition
+      or hedge, "both papers ..." when one quote shows it. Candidates (unmeasured): a code check that flags causal verbs when every quote
+      only says "associated/link/relationship"; asking the checker to compare hedges explicitly. Any change must be measured on NEW
+      questions (the test set has now been judged).
+- [ ] **Evaluate the new AI features** (implications, gap conversation) once the user asks for quality control: both rely on the same
+      checker, which misread scope again live ("non-pregnant" taken to exclude post-partum women).
+- [ ] **A human should spot-check** `synthesis_blind_test.json` (63 statements) and `comparison_judgments.json` before the numbers are quoted.
+- [ ] **Recommended `backend/.env` for the free tier:** `LLM_REASONING_EFFORT=low` (without it answers get cut off), `EVIDENCE_LLM_TOP_N=0`
+      (leaves the token budget to synthesis + verification), `CORS_ORIGINS=http://localhost:3000` for a local frontend.
+- [x] **Slice 7** (2026-12-28): accounts, projects + working list (status, notes, tags), tasks, recent activity, dashboard, citation
+      manager (APA 7, Vancouver, BibTeX, RIS). 51 tests.
+- [x] **Slice 8** (2026-12-28): richer comparison table (follow-up, quantitative and qualitative results, possible implications) and the
+      research-gap conversation (`/research-gap`). One live run each; the gap run kept one wrong point (see ARCHITECTURE 14.5).
+- [x] **Slice 9** (2026-12-28): research network from OpenAlex (`/projects/{id}/network`, researcher profiles), cached per project.
+- [ ] **Frontend** (user's spec): research network tab per project with three views sharing one detail panel: Papers (list + inspector, Linear-like), Graph
+      (interactive citation network: papers, researchers, journals, institutions; author of, cites, co-authored with, published in,
+      affiliated with, related to), Researchers (profiles, publications, co-authors, ResearchRabbit-like), data from OpenAlex.
+- [ ] Accounts: password reset, email verification, login rate limiting, account deletion.
+- [ ] Citation manager: use OpenAlex's volume, issue and pages (already fetched by the network) to complete APA and Vancouver references.
+- [ ] Network: OpenAlex credits (about 1,000/day without a key) limit how many projects can be built per day; consider a key for deployment.
 
 - [x] **Run the Slice 4 model evaluation** (done 2026-12-24; results in `backend/evaluation/LLM_EVIDENCE_RESULTS.md`, `ARCHITECTURE.md` 16.6).
 - [ ] **Decide whether the model may add values at all, given 4 fabricated values in 10 papers** (verbatim misreads the verifier accepts;
       rules alone fabricated none). Options: keep it opt-in as now; restrict it to fields where misreads were not seen; or add semantic checks
       (participants quote must name people, population must not be a whole sentence, no outcomes for scoping reviews). Any verifier change must
       be measured on a **new** gold set: `evidence_llm_holdout.json` has now been seen.
-- [ ] **Slice 5** - cited synthesis written by the model, citation validation (cite only retrieved papers; reject unknown ids)
+- [ ] **Have a human spot-check `backend/evaluation/synthesis_judgments.json`** (at least the 11 partly/unsupported claims and a
+      sample of the supported ones) before quoting the 76% figure: the judge was the assistant that built the system.
+- [ ] **Decide how to raise synthesis groundedness** (measured 76% supported, 3 of 45 unsupported). Candidates, none measured:
+      reject quotes that are a paper's objective/aim sentence; require a claim's key terms to occur in its quotes; show the model
+      each paper's rule-based design so it can weigh evidence; ask for fewer claims. Measure any change on NEW questions, since
+      the 10 snapshot questions have now been seen.
 - [ ] Study comparison, contradiction detection, research-gap detection (spec section 4.8 / 5), on top of `Evidence`
 - [ ] SSE streaming of the generated answer; React/Next.js frontend; Render deployment
 - [ ] Final evaluation across the whole pipeline (spec section 12): time to first streamed token, groundedness, citation correctness
@@ -44,6 +78,18 @@ Design lives in `ARCHITECTURE.md`; requirements in `PROJECT_SPEC.md`; measured r
       how many were honest answers rejected for loose phrasing is unknown.
 - [ ] Single-digit number words ("five trials") and values spread over several sentences are still missed by the rules; the model may fill them.
 - [ ] The model stage adds one request per top-N paper at the end of `/research`; its latency is on the critical path (concurrent, but still after retrieval).
+
+### Cited synthesis (Slice 5)
+- [ ] No multi-paper `synthesis` claim survived the live run: the model labels single-paper conclusions as "synthesis" (rejected) and
+      multi-paper claims as "direct". The answer is effectively a list of per-paper findings. Whether to relabel instead of reject
+      was not decided (rejecting is the conservative choice).
+- [ ] Study quality is not weighed: a 13-person uncontrolled study and a meta-analysis read the same. Relevance drift (blended vs
+      online learning) also seen.
+- [ ] The model sometimes returns more claims than allowed (13 and 15) and inserts "..." into quotes despite the prompt.
+- [ ] Only one run of one model; no variance measured; `json_schema` never exercised. Live `/research` latency measured on single runs.
+- [ ] On Groq's free tier (8,000 tokens/minute) one synthesis request (3,000-6,000 tokens) allows about one `/research` per minute;
+      extraction (`EVIDENCE_LLM_TOP_N`) must be 0 to leave room for it.
+- [ ] SSE streaming (spec 7, 18) not implemented: the answer arrives with the whole response.
 
 ### Verification and deployment
 - [ ] **Python 3.11 is untested.** `pyproject.toml` requires `>=3.11` but only 3.10 has been available locally, so every test run so far
@@ -74,6 +120,11 @@ Design lives in `ARCHITECTURE.md`; requirements in `PROJECT_SPEC.md`; measured r
 - [ ] **Latency:** rule-based extraction adds roughly 100-150 ms per request (about 3-5 ms per paper) and runs on the event loop, blocking other requests
       for that time. Fine for now; move to a worker thread or limit to the top-N papers if concurrent load makes it matter.
 - [ ] `limitations` is rarely available (about 10% of abstracts); abstracts seldom state study limitations.
+
+### Fixed during Slice 5
+- [x] The quote locator (`llm_extractor._locate`, shared by both model stages) rejected quotes that differed only in dash characters
+      (the model writes U+2011 non-breaking hyphens). Dashes are now treated as `-`; offsets still point at the paper's own text.
+      Found from the live synthesis run, so the post-fix synthesis numbers are reported separately; the Slice 4 re-grade is unchanged.
 
 ### Fixed during Slice 4 (recorded so the history is honest)
 - [x] The rule extractor read "a total of 1,422 articles" as **422** studies (a number restarted after its thousands separator). A

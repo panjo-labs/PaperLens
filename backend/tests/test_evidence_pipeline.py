@@ -181,7 +181,9 @@ def test_the_response_keeps_every_existing_key_and_only_adds_evidence(settings, 
     with api_client(settings) as client:
         body = client.post("/research", json={"question": QUESTION}).json()
 
-    assert set(body) == {"question", "queries_used", "papers", "provider_status", "evidence"}
+    # Slice 5 added "synthesis"; with no model configured it is null and no model stage appears in provider_status.
+    assert set(body) == {"question", "queries_used", "papers", "provider_status", "evidence", "synthesis"}
+    assert body["synthesis"] is None
     assert body["provider_status"] == {
         "pubmed": {"status": "ok", "paper_count": 5, "error": None},
         "crossref": {"status": "ok", "paper_count": 6, "error": None},

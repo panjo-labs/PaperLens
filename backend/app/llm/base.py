@@ -6,6 +6,7 @@ because only the caller knows what a correct answer looks like.
 """
 
 import json
+import logging
 import re
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol
@@ -42,14 +43,33 @@ class LLMProvider(Protocol):
         ...
 
 
+async def generate_json(provider: "LLMProvider", *, system: str, user: str, schema: dict[str, Any] | None = None,
+                        retries: int = 1) -> tuple[dict[str, Any], "LLMResponse"]:
+    """Ask the model and parse its JSON object, asking again (up to `retries` times) when the reply is unusable.
+
+    Live runs showed the same request giving an unusable reply once and a good one when repeated (output varies even at
+    temperature 0). Only "bad_response" is retried: a timeout or rate limit would only get worse with another request.
+    """
+    for attempt in range(retries + 1):
+        response = await provider.generate(system=system, user=user, schema=schema)
+        try:
+            return parse_json_object(response.text), response
+        except LLMError:
+            if attempt == retries:
+                raise
+            logging.getLogger(__name__).warning("unusable model reply; asking once more")
+    raise AssertionError("unreachable")
+
+
 _FENCE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL | re.IGNORECASE)
 
 
 def parse_json_object(text: str) -> dict[str, Any]:
     """Parse a model answer into a JSON object, or raise LLMError("bad_response").
 
-    Models sometimes wrap JSON in a markdown code fence, so that one harmless habit is tolerated.
-    Anything else that is not exactly one JSON object (prose around it, a list, a number) is rejected.
+    Two harmless habits are tolerated: a markdown code fence around the JSON, and the object wrapped in a list together
+    with nothing but blank padding (`[{...}, ""]`, seen from gpt-oss in a live run). Anything else that is not exactly one
+    JSON object (prose around it, several objects, a number) is rejected.
     """
     candidate = text.strip()
     fenced = _FENCE.match(candidate)
@@ -59,6 +79,11 @@ def parse_json_object(text: str) -> dict[str, Any]:
         data = json.loads(candidate)
     except (ValueError, RecursionError):
         raise LLMError("bad_response", "the model's answer was not valid JSON") from None
+    if isinstance(data, list):
+        objects = [item for item in data if isinstance(item, dict)]
+        padding = [item for item in data if not isinstance(item, dict)]
+        if len(objects) == 1 and all(item in ("", None) for item in padding):
+            data = objects[0]
     if not isinstance(data, dict):
         raise LLMError("bad_response", "the model's answer was not a JSON object")
     return data

@@ -290,3 +290,28 @@ def test_entity_encoded_paragraph_and_jats_tags_are_removed_from_titles_too():
 def test_only_known_tags_are_removed_so_real_comparisons_survive():
     paper = one(abstract="&lt;p&gt;Scores differed (p &lt; 0.05 and q &gt; 3).&lt;/p&gt;")
     assert paper.abstract == "Scores differed (p < 0.05 and q > 3)."
+
+
+# --- markup leftovers seen in live records (2026-12-28) ------------------------------------------------------------------
+
+from app.providers.crossref_parser import _abstract  # noqa: E402
+
+
+def test_double_encoded_entities_are_decoded_so_users_see_the_real_character():
+    raw = "<jats:p>Balance improved (WMD = 1.04, <jats:italic>p</jats:italic> &amp;lt; 0.001; A &amp;amp; B).</jats:p>"
+    assert _abstract(raw) == "Balance improved (WMD = 1.04, p < 0.001; A & B)."
+
+
+def test_line_breaks_around_italic_markup_do_not_split_a_sentence():
+    raw = "<jats:p>Results: pain fell (\n<jats:italic>p</jats:italic>\n&lt; 0.001) and I\n<jats:sup>2</jats:sup>\n= 71%.</jats:p>"
+    assert _abstract(raw) == "Results: pain fell ( p < 0.001) and I 2 = 71%."
+
+
+def test_a_line_break_before_a_section_label_is_kept():
+    raw = "<jats:p>Background: Pain is common.\nMethods: We randomised 80 adults.\nResults: Pain fell.</jats:p>"
+    assert _abstract(raw) == "Background: Pain is common.\nMethods: We randomised 80 adults.\nResults: Pain fell."
+
+
+def test_paragraph_and_title_tags_still_start_new_lines():
+    raw = "<jats:title>Aims</jats:title><jats:p>To test yoga.</jats:p><jats:title>Results</jats:title><jats:p>It helped.</jats:p>"
+    assert _abstract(raw) == "Aims: To test yoga.\nResults: It helped."

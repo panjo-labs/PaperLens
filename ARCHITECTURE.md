@@ -11,7 +11,13 @@ This document is the design. See `TODO.md` for what is still to do, and `backend
 | 2B | Deduplication and lexical ranking; provider rank preserved (`provider_ranks`) | done (ranking is a documented baseline) |
 | 3 | Structured evidence extraction (rule-based, no LLM) | done (see section 13) |
 | 4 | Open-weight model for evidence extraction: `LLMProvider` abstraction, verified model extraction, hybrid merge, top-N limit | **code complete; evaluated live once** with `gpt-oss-20b` on Groq's free tier on 10 held-out papers (see 16.6) |
-| 5 | Cited synthesis, citation validation, comparison / gaps / contradictions | not started |
+| 5 | Cited synthesis and citation validation (one model request per question; every claim's citations checked by code) | **code complete; evaluated live once** (see 17.6) |
+| 5b | Answer hardening: second-pass verification, relevance gate, evidence levels, code-written reasons, `unavailable` status, answer cache, SSE `/research/stream`, CORS, `.env` path | **code complete and tested; NOT yet measured** (see 17.7) |
+| 6 | `POST /compare`: side-by-side table, authors' stated gaps, verified differences and possible gaps | **code complete and tested; one live run** (see 14.4) |
+| 7 | Accounts, projects with saved papers (status, notes, tags), tasks, recent activity, dashboard, citation manager (APA 7, Vancouver, BibTeX, RIS) | **code complete and tested** (see 20.1) |
+| 8 | Richer comparison (parameters incl. follow-up, quantitative and qualitative results, possible real-world / academic implications) and the research-gap conversation | **code complete and tested; one live run each** (see 14.5) |
+| 9 | Research network per project from OpenAlex: papers, researchers, journals, institutions and their links; researcher profiles | **code complete and tested; one live build** (see 20.2) |
+| later | Contradiction detection, frontend, deployment | not started |
 
 The implemented pipeline today:
 
@@ -19,11 +25,12 @@ The implemented pipeline today:
 question -> query processor -> PubMed + Crossref (concurrent) -> deduplicate -> rank
          -> rule-based evidence for every paper
          -> [optional] open-weight model for the top-N papers with abstracts: its VERIFIED answers fill gaps
+         -> [optional] cited synthesis: ONE model request over the top-k papers; claims kept only if their citations check out
          -> JSON
 ```
 
-The model stage is optional: with no `LLM_BASE_URL` / `LLM_MODEL` configured the application behaves exactly as it did
-after Slice 3.
+Both model stages are optional: with no `LLM_BASE_URL` / `LLM_MODEL` configured the application behaves as it did after
+Slice 3, plus a `"synthesis": null` key in the response.
 
 ## 1. Architecture Overview
 
@@ -526,6 +533,58 @@ Research analysis operates on structured evidence.
      Comparison    Gaps   Contradictions
 ```
 
+### 14.4 What was built (Slice 6): `POST /compare`
+
+Body: 2-4 distinct `Paper` objects from a `/research` result (nothing is fetched again) and an optional research `question`.
+Response (`app/schemas/comparison.py`):
+
+* `table`: one row per dimension (design, population, sample size, intervention, comparator, outcomes, limitations), each cell the
+  rule-based value with its quote. `differs` is set only when every paper's value is known (exact text comparison); "not found" is
+  never counted as a difference.
+* `stated_gaps`: limitations, calls for further research and stated uncertainties, found by code and quoted in the authors' words.
+* `analysis`: a `Synthesis` in "compare" mode: `synthesis` claims are differences or similarities that could explain the results;
+  `inference` claims are POSSIBLE gaps phrased about these papers only. Every statement must cite at least two of the papers, then
+  goes through the same quote/number/aim checks and the second-pass verifier, and in comparisons every quote must have at least 5
+  words (fragments hid a false gap, below). One drafting + one verification request. Failure gives an `unavailable` analysis with
+  the reason; the table and stated gaps are always returned (200).
+
+Live runs (2026-12-28, the same two tai chi reviews, four attempts): the table and both stated gaps were correct every time. The
+analysis: (1) `bad_response`, the model wrapped its JSON in a list (now accepted); (2) `bad_response` again, with the list fix already in place; its cause was not captured, and the same request
+succeeded when replayed; (3) answered
+`insufficient_evidence`, all 5 statements failed the checks, two because the Crossref abstract still contained `&lt;` and markup line
+breaks (a parser bug, now fixed); (4) answered with ONE statement, a possible gap, which was **false**: "both papers only examined
+healthy or nonfrail older adults", resting on the fragments "healthy older adults" and "nonfrail elderly" (the second review covered
+older adults generally; "nonfrail" was a subgroup). The verifier passed it. The 5-word quote minimum was added in response and would
+have rejected it. Since then: one retry on an unusable reply, the checker sees every paper's full abstract with a scope rule for "only / neither /
+both" statements, and readable paper names replace bare labels. **Measured on 6 pairs (2026-12-28): no failed request, 4 answered and
+2 "insufficient", 5 statements kept, 3 supported and 2 partly, 0 unsupported.** Too few to call reliable.
+
+### 14.5 Slice 8: the richer comparison and the research-gap conversation
+
+**Comparison table** (code, quoted): rows now carry a `group`. Parameters: design, population, sample size, intervention,
+comparator, outcome measures, and **follow-up** (durations such as "12 weeks" or "six-month follow-up" found in methods or results
+sentences, not background or conclusions). Results: **quantitative results** (finding sentences with statistics, copied) and
+**qualitative findings** (finding or conclusion sentences without numbers; a sentence with a count but no statistics is left out).
+Then limitations. Cells keep every sentence behind them (`quotes`). `differs` is judged only for parameter rows.
+
+**Analysis** (model, checked): every claim now has a `topic`: `difference`, `gap`, `real-world implication` or `academic implication`.
+Implications are interpretations of ONE paper: at most two per paper, quoting the finding they rest on (5+ words), and **required
+by code to be worded as a possibility** ("could", "may", "suggests" ...); the checker is told the topic and judges whether the quote
+makes that use a direct, reasonable reading within the population studied.
+
+**Research-gap conversation** (`app/services/gap_chat.py`, `app/api/gaps.py`, tables `gap_threads`, `gap_messages`):
+`POST /projects/{id}/research-gap` starts a thread over the project's saved papers (or chosen `entry_ids`, up to 8) with
+`"/research-gap"` or a first question; `POST .../research-gap/{thread}/messages` continues it; `GET` lists or resumes threads. Each
+assistant turn has a `message` (conversation, **not evidence**: sentences with numbers no kept quote states are removed), `points`
+(statements quoting the papers, 5+ word quotes, checked by code and by the full-abstract checker; gaps are `inference` with topic
+`gap`) and up to 3 `questions` for the user. The last 8 turns are sent as history. A model failure gives an `unavailable` turn with
+the reason; the user's message is kept. Two model requests per turn.
+
+Live runs (2026-12-28, one each, two pelvic-floor reviews): compare answered with one kept difference (reasonable, a little strong:
+"focused solely on antenatal PFMT"), no implication survived the checks; the gap conversation kept one point that was **wrong**
+("non-pregnant women ... leaving a gap for post-partum populations": post-partum women are non-pregnant). Neither feature is
+evaluated; the checker's misreads remain the main weakness.
+
 ### 14.1 Comparison
 
 Compare studies across:
@@ -782,6 +841,113 @@ Citation validation should ensure:
 
 Where practical, important claims should be mapped to supporting evidence before being displayed.
 
+### 17.1 What was built (Slice 5)
+
+`app/services/synthesis.py` (`EvidenceSynthesizer`), `app/schemas/synthesis.py` (`Synthesis`, `Claim`, `ClaimSource`), a
+synthesis stage at the end of the orchestrator, `provider_status["synthesis"]`, and an additive `synthesis` field on
+`POST /research`. It uses the same `LLMProvider` as Slice 4; no new dependency.
+
+### 17.2 Flow
+
+1. After evidence exists, the best-ranked `SYNTHESIS_TOP_K` (default 8) papers **that have an abstract** are labelled
+   `P1 ... Pk`. A paper with no text cannot be quoted, so it cannot be cited.
+2. **One** model request per question (not per paper): system prompt with the grounding rules, then the user's question,
+   and per paper its label, title, year, the rule-based design and sample size (fields a model filled are left out), and
+   the abstract (first 2,000 characters). The model never sees paper ids, DOIs, journals or authors, so it cannot write one.
+3. The model answers with JSON: `insufficient_evidence` (bool) and a list of claims, each with `text`, `kind`
+   (`direct` / `synthesis` / `inference`, the spec's section 2 distinction) and `citations: [{paper: "P#", quote}]`.
+
+### 17.3 Citation validation (deterministic, per claim, all or nothing)
+
+A claim is kept only if **every** check passes; otherwise it is dropped and counted, never repaired:
+
+* every cited label is one that was provided (an unknown label = an unknown citation id: the whole claim is rejected);
+* every quote is found in the cited paper's title or abstract by the code (exact, or the same words ignoring spacing and
+  case), which gives the real offsets;
+* every number in the claim appears in one of its quotes (number words count; "1,422" = "1422");
+* a `synthesis` claim cites at least two different papers;
+* text length 10-500 characters, at most 6 citations, at most 8 claims, no repeated claim.
+
+The schema enforces the result independently: a `Claim` without a source, a one-paper `synthesis`, or a claim citing a
+paper outside `papers_considered` cannot be constructed. If the model says the evidence is insufficient, or no claim
+survives, `status` is `insufficient_evidence` and a `note` written by the code says why. No papers, or none with an
+abstract, gives `insufficient_evidence` **without** a model request.
+
+**Limit (the Slice 4 lesson):** the checks prove that a citation is real and that its quote exists; they cannot prove the
+quote supports the claim's meaning. That is measured by hand (17.6).
+
+### 17.4 Failure behaviour
+
+Same contract as Slice 4: a model failure, timeout (`SYNTHESIS_TIME_BUDGET_SECONDS`, default 40) or unusable answer gives
+`synthesis: null` and `provider_status["synthesis"] = {"status": "error", "error": "synthesis failed (<kind>); papers and
+evidence are unaffected"}`. Only retrieval providers decide 200 vs 502 (`MODEL_STAGE_KEYS` are ignored for that).
+
+### 17.5 Configuration
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SYNTHESIS_TOP_K` | 8 | papers with an abstract shown to the model; **0 turns synthesis off** |
+| `SYNTHESIS_MAX_OUTPUT_TOKENS` | 3000 | output allowance for the synthesis request only (several claims with quotes) |
+| `SYNTHESIS_TIME_BUDGET_SECONDS` | 40 | the whole synthesis stage |
+
+Synthesis runs whenever a model is configured (`LLM_BASE_URL`, `LLM_MODEL`) and `SYNTHESIS_TOP_K > 0`, independently of
+`EVIDENCE_LLM_TOP_N`. On a small free tier, set `EVIDENCE_LLM_TOP_N=0` so the two stages do not compete for the token limit.
+
+### 17.6 Evaluation
+
+Measured 2026-12-25 with `openai/gpt-oss-20b` on Groq's free tier (`json_object`, `reasoning_effort=low`), on the 10
+fixed questions with their frozen snapshot papers plus 3 control cases (a question with an unrelated question's papers).
+Full detail: `backend/evaluation/SYNTHESIS_RESULTS.md`.
+
+* **Citation validity:** 13 of 13 answers cite only retrieved papers (also enforced by the schema). **Controls:** 3 of 3
+  answered `insufficient_evidence` with no claims. 0 of 13 requests failed.
+* **Kept claims:** 41 of 70 as first measured; 45 after treating Unicode dashes as `-` in the quote locator (a fix made
+  after seeing the run; the Slice 4 re-grade is unchanged). Rejections: quotes not verbatim (mostly "..." inserted),
+  one-paper "synthesis" claims, empty items, more claims than allowed, numbers not in the quotes.
+* **Groundedness (hand-judged, 45 claims):** **34 supported (76%), 8 partly, 3 unsupported.** The pre-set target of
+  >= 90% supported was **not met**. All 3 unsupported claims cite real, verbatim quotes that do not say what the claim
+  says (a review's objective, an outcome list, a "no difference" result), the same blind spot as Slice 4. Judged by the
+  AI assistant that built the system; not yet spot-checked by a human.
+* **Character of the answers:** all kept claims are `direct`; no multi-paper `synthesis` claim survived. Study quality
+  is not weighed, and some claims drift from the question (blended vs online learning).
+* **Latency:** one synthesis request, median 1.43 s (n = 13), 3,000-6,000 tokens. Live `/research` with synthesis on:
+  +4.1 s and +0.9 s on single runs (retrieval itself varies by seconds). The free tier allows about one such request per
+  minute.
+
+**Not measured:** `json_schema` output, other models, repeated runs (variance), a human review of the judgments.
+
+### 17.7 Hardening after the evaluation (Slice 5b, 2026-12-28)
+
+Built to answer the measured weaknesses. **Measured blind on the 10 unseen test questions (2026-12-28): 82% of kept statements
+supported (18/22), 0 unsupported, versus 69% (29/42) and 1 unsupported for the old version on the same questions; about half as many
+statements; 9 multi-paper statements versus 3.** Still below the 90% target; small sample. Details: `SYNTHESIS_RESULTS.md` section 5.
+
+* **Second-pass verification** (`app/services/verification.py`, `SYNTHESIS_VERIFY=true`): a separate model request judges each claim
+  against ONLY its quotes (plus each quote's sentence for context). A claim is kept only on an explicit `"supported"` that also
+  `answers_question`; a missing verdict, an unknown id, "partly", or an unusable reply drops it. If the checker request fails,
+  **no claim is shown** (fail closed). Doubles model usage per question.
+* **More deterministic checks:** a quote from an aim/background heading or worded as an aim cannot support a claim; a claim of an
+  effect whose quotes all report a null result is rejected; junk items no longer use up the claim limit (now 6).
+* **Relevance gate:** a paper is sent to the model only if its title + abstract contain at least half of the question's key terms
+  (calibrated on 23 cases: real questions 0.86-1.00, unrelated-paper controls at most 0.33). None left = `insufficient_evidence`
+  without a model request.
+* **Evidence levels:** every claim carries `evidence_level` (systematic review or meta-analysis > randomized trial > other review >
+  other study > protocol > not stated) from the rule-based design of its cited papers, and each source its `study_design`. Combined
+  (`synthesis`) claims come first, then stronger evidence. The prompt asks for 1-2 combined claims first.
+* **Reasons written by code:** `Synthesis.reasons` says why there is no answer (no papers, no abstracts, off-topic papers with the key
+  terms listed, the model judged them insufficient, every drafted statement failed verification and why) or gives caveats on an answer
+  (papers used, evidence levels cited, statements removed, how it was checked, "read the quotes").
+* **`unavailable` status:** a model failure now returns a Synthesis with a plain-language reason per failure kind (rate limit, timeout,
+  ...) and no claims, instead of `null`.
+* **Answer cache:** complete successes are remembered by normalized question (`RESEARCH_CACHE_TTL_SECONDS=3600`, LRU of
+  `RESEARCH_CACHE_SIZE=128`); failures are never cached. Measured: a repeat takes 0.21 s, the same as `/health` on this machine.
+* **Parser:** a JSON object wrapped in a list with only blank padding (`[{...}, ""]`, seen live) is accepted; claims are still checked.
+* **Crossref abstracts:** double-encoded entities (`&amp;lt;`) are decoded again so users never see `&lt;`, and a raw line break inside a
+  paragraph is kept only before a section label ("...\nMethods:"); other breaks (around italic *p*, superscripts) were splitting sentences.
+* **Live check (one question, the real server, 2026-12-28):** the answer had 3 combined claims, all from systematic reviews. One of them,
+  "Tai chi improves dynamic balance but not necessarily static balance", went beyond its quotes (neither mentions static balance) and
+  the verifier passed it. A real miss, recorded; the effect of 17.7 as a whole is unmeasured.
+
 ---
 
 ## 18. Streaming
@@ -814,6 +980,15 @@ SSE is the preferred initial mechanism.
 
 Streaming should improve perceived latency without making the underlying workflow unnecessarily complicated.
 
+### 18.1 What was built: `POST /research/stream`
+
+Same request body as `/research`. Server-Sent Events, one per stage: `papers` (question, queries, papers, provider status),
+`evidence`, `synthesis_started`, `synthesis` (only with a model), then `done` with exactly the `/research` body. Each event carries
+`all_providers_failed`, since the HTTP status is already 200 once streaming starts. An unexpected failure ends with an `error`
+event (no internal detail); an unsearchable question is still a plain 422. **The answer is not streamed token by token**: it is
+sent whole after verification, so unchecked text is never shown. Measured on the real server (one question, 2026-12-28): papers
+at 7.3 s, verified answer at 9.6 s. Implemented by `ResearchOrchestrator.stages()`, which `/research` also uses.
+
 ---
 
 ## 19. Error Handling
@@ -843,6 +1018,46 @@ Crossref ────── FAILURE ───────┘
 ---
 
 ## 20. Storage
+
+### 20.1 What was built (Slice 7)
+
+SQLite through Python's `sqlite3` (`app/storage/database.py`, file at `DATABASE_PATH`, default `backend/data/research.db`, git-ignored);
+no new dependency. Tables: `users`, `sessions`, `projects`, `project_papers`, `tasks`, `activity`. Handlers touching it are plain `def`
+routes (run in a worker thread). Every query is scoped to the signed-in user; another user's project or task returns 404.
+
+* **Accounts** (`app/services/auth.py`): `POST /auth/register`, `/auth/login`, `/auth/logout`, `GET /auth/me`. Passwords hashed with
+  scrypt (random salt, constant-time check); sessions are random 32-byte tokens stored only as SHA-256 hashes, valid 30 days, sent as
+  `Authorization: Bearer`. A failed login says "Wrong email or password" whichever part was wrong, and costs one scrypt either way.
+* **Projects and the working list**: `/projects` CRUD (archive keeps them), `/projects/{id}/papers` to save a `Paper` from a search with
+  `status` (to_read / reading / done), `notes` and `tags`; a paper is saved once per project; entries are addressed by integer id.
+* **Tasks**: `/tasks` CRUD, optionally attached to one of your projects, with an optional due date.
+* **Dashboard** `GET /dashboard`: active projects (with paper counts by status and open tasks), papers marked "reading" to resume, open
+  tasks (dated first), and the 20 most recent activity lines (project created, paper saved, status changed, notes edited, task added/done).
+* **Citation manager**: `GET /projects/{id}/citations?style=apa|vancouver` (text + HTML with the journal in italics) and
+  `GET /projects/{id}/citations/export?format=bibtex|ris[&entry_ids=...]` as a file download. Limits: surnames are taken as the last word
+  (plus particles like "van der"); volume, issue and pages are not in our metadata yet; titles keep the provider's capitalisation.
+
+Not done: password reset, email verification, login rate limiting, account deletion.
+
+### 20.2 Slice 9: the research network (OpenAlex)
+
+`app/providers/openalex.py`, `app/services/network.py`, `app/api/network.py`, `app/schemas/network.py`, table `network_cache`.
+
+* `GET /projects/{id}/network[?refresh=true]` serves the three views of the network tab in one response: `papers` (Papers view list
+  and inspector), `nodes` + `edges` (Graph view), `researchers` (Researchers view), plus `citations` (every "cites" link as text) and
+  `unresolved` (saved papers OpenAlex could not match). Node types: paper, researcher, journal, institution. Edge types: author_of,
+  cites, co_authored_with (weight = shared papers), published_in, affiliated_with, related_to. Papers have a role: saved, reference
+  (the 40 references the saved papers share most), citing (the 30 most-cited papers citing them), related (20 OpenAlex related works).
+  Researchers and institutions come from the saved papers only (readability); their other papers in the network are linked too.
+* `GET /projects/{id}/network/researchers/{A...}`: profile (works, citations, h-index, current institutions, top 10 works, co-authors
+  and papers in this project).
+* Matching: saved papers by DOI, then by PubMed id. About 4 OpenAlex requests per build (fields limited with `select`, 50 ids per
+  request). **OpenAlex meters use (about 1,000 credits a day without a key)**, so a built network is cached per project for
+  `NETWORK_CACHE_DAYS` (7) and rebuilt when the project's papers change or on `refresh=true`; failures are never cached and return
+  `status: "unavailable"` with the reason (daily limit, unreachable). `OPENALEX_MAILTO` / `OPENALEX_API_KEY` are optional and sent only
+  when set. Author disambiguation is OpenAlex's and can merge or split people (said in `reasons`).
+* Live (2026-12-28, 5 saved papers on vitamin D and falls): all 5 found; 164 nodes, 487 edges (276 citations); 7.0 s to build, 26 ms
+  from the cache; about 260 KB. OpenAlex also returned volume, issue and pages, not yet used by the citation manager.
 
 Initial storage should remain simple.
 

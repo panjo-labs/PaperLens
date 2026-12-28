@@ -31,6 +31,9 @@ _TAG_SPLIT = re.compile(r"(<[^<>]*>)")  # same, but split() keeps the tags as se
 # second strip is needed. Only well-known tag names are removed, never an arbitrary "<...>" (which would eat
 # real text such as "p < 0.05 and q > 3"). Limited to paragraph/line-break/JATS tags (what real records contain);
 # inline tags such as <b> that are decoded from entities are left as the text they are.
+_BREAK = "\x00"  # a line break that comes from the markup (paragraph end, section title)
+_WRAPPED_BREAK = re.compile(r"[ \t]*\n[ \t]*(?![A-Z][A-Za-z /&-]{1,40}:)")
+_ENTITY = re.compile(r"&(?:[a-zA-Z]+|#\d+|#x[0-9a-fA-F]+);")  # an HTML entity still present after one decode
 _ENCODED_TAG = re.compile(r"</?(?:p|br|jats:[a-z-]+)\b[^<>]*>", re.IGNORECASE)
 _WHITESPACE = re.compile(r"[ \t\r\f\v]+")  # spaces/tabs (NOT newlines: we use those as separators)
 _DOI_PREFIX = re.compile(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)", re.IGNORECASE)
@@ -99,6 +102,8 @@ def _plain_text(value: Any) -> str | None:
     if not isinstance(value, str):
         return None
     text = html.unescape(_TAG.sub("", value))  # strip tags first so decoded "&lt;" stays text
+    if _ENTITY.search(text):
+        text = html.unescape(text)  # some records are encoded twice ("&amp;lt;"): decode once more so "<" is not shown as "&lt;"
     text = _ENCODED_TAG.sub("", text)  # then tags that only appeared after decoding
     text = _WHITESPACE.sub(" ", text).strip()
     return text or None
@@ -144,17 +149,21 @@ def _abstract(value: Any) -> str | None:
             name = token[1:-1].strip().lower().split(maxsplit=1)
             tag = name[0] if name else ""
             if tag == "jats:title":
-                pieces.append("\n")  # a section title starts a new line...
+                pieces.append(_BREAK)  # a section title starts a new line...
             elif tag == "/jats:title":
                 pieces.append(": ")  # ...and is followed by a colon
             elif tag == "/jats:p":
-                pieces.append("\n")  # end of paragraph
+                pieces.append(_BREAK)  # end of paragraph
             # any other tag (italic, bold, ...) is simply dropped
         else:
             pieces.append(token)  # ordinary text
 
+    # A line break written in the text itself is kept only where a section label follows ("...\nMethods: ..."); any other is
+    # wrapping, often around italic markup ("(\n<i>p</i>\n< 0.05"), and must not split a sentence. Tags are gone by now, so the
+    # label is visible. Paragraph and title breaks from the markup are always kept.
+    text = _WRAPPED_BREAK.sub(" ", "".join(pieces).replace("\r", "")).replace(_BREAK, "\n")
     # Clean each line and drop empty ones.
-    lines = [_plain_text(line) for line in "".join(pieces).split("\n")]
+    lines = [_plain_text(line) for line in text.split("\n")]
     lines = [line for line in lines if line and line.strip(": ")]
     if lines and lines[0].lower().rstrip(":") == "abstract":
         lines = lines[1:]  # a bare "Abstract" heading carries no information

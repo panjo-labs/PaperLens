@@ -161,9 +161,18 @@ def _squash(text: str) -> str:
     return " ".join(text.split()).lower()
 
 
+# Typographic dashes (hyphen, non-breaking hyphen, en/em dash, minus) all count as "-". Models often swap them.
+# Each maps one character to one character, so offsets found in the mapped text still point into the original text.
+_DASHES = str.maketrans(dict.fromkeys("\u2010\u2011\u2012\u2013\u2014\u2015\u2212", "-"))
+
+
 def _locate(text: str, quote: str) -> tuple[int, int] | None:
-    """Where `quote` sits in `text`: exact match first, then the same words ignoring spacing and case. No fuzzy matching."""
-    q = quote.strip()
+    """Where `quote` sits in `text`: exact match first, then the same words ignoring spacing and case. No fuzzy matching.
+
+    Dash variants are treated as equal; every other character, word and punctuation mark must match.
+    """
+    text = text.translate(_DASHES)
+    q = quote.strip().translate(_DASHES)
     if not (3 <= len(q) <= MAX_QUOTE_CHARS):
         return None
     index = text.find(q)

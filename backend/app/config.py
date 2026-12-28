@@ -1,9 +1,14 @@
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 from urllib.parse import urlparse
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+# backend/.env, wherever the server is started from (uvicorn's working directory varies between a terminal, an IDE and a host).
+ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 
 
 class Settings(BaseSettings):
@@ -13,7 +18,7 @@ class Settings(BaseSettings):
     PUBMED_RETMAX, and so on. Secrets are never written in code.
     """
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(env_file=ENV_FILE, env_file_encoding="utf-8", extra="ignore")
 
     ncbi_email: str  # required: NCBI asks callers to identify themselves with an email
     ncbi_api_key: SecretStr | None = None  # optional; SecretStr hides it if printed/logged
@@ -50,7 +55,36 @@ class Settings(BaseSettings):
     evidence_llm_top_n: int = Field(5, ge=0, le=50)
     evidence_llm_time_budget_seconds: float = Field(30.0, gt=0, le=180)  # whole model stage, all papers together
 
-    @field_validator("ncbi_api_key", "crossref_mailto", mode="before")
+    # --- Cited synthesis (one model request per question; needs LLM_BASE_URL and LLM_MODEL) ---------------------
+    synthesis_top_k: int = Field(8, ge=0, le=20)  # best-ranked papers WITH an abstract shown to the model; 0 = off
+    synthesis_max_output_tokens: int = Field(3000, ge=256, le=8192)  # an answer of several cited claims is longer
+    synthesis_time_budget_seconds: float = Field(40.0, gt=0, le=180)
+    # A second model request checks each claim's meaning against its quotes; claims it does not approve are dropped.
+    # Turning it off halves model usage but leaves misread quotes undetected (see evaluation/SYNTHESIS_RESULTS.md).
+    synthesis_verify: bool = True
+
+    # Complete answers are remembered for this long, so the same question again costs no searches and no model calls.
+    research_cache_ttl_seconds: float = Field(3600.0, ge=0, le=86400)  # 0 = no cache
+    research_cache_size: int = Field(128, ge=1, le=10000)
+
+    # OpenAlex (research network). Optional contact address for its "polite pool" and an optional key; never defaulted.
+    openalex_mailto: str | None = None
+    openalex_api_key: SecretStr | None = None
+    openalex_requests_per_second: float = Field(5.0, gt=0, le=10)
+    network_cache_days: float = Field(7.0, ge=0, le=90)  # a project's network is rebuilt after this, or when its papers change
+
+    # SQLite file for accounts, projects, saved papers, tasks and activity (created on first start; git-ignored).
+    database_path: str = str(ENV_FILE.parent / "data" / "research.db")
+
+    # Browser origins allowed to call the API (a frontend on another port or domain), comma-separated, e.g.
+    # "http://localhost:3000,https://app.example.org". Empty = no cross-origin access.
+    cors_origins: str = ""
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return _origin_list(self.cors_origins)
+
+    @field_validator("ncbi_api_key", "crossref_mailto", "openalex_mailto", "openalex_api_key", mode="before")
     @classmethod
     def _blank_is_none(cls, value: object) -> object:
         # `NCBI_API_KEY=` / `CROSSREF_MAILTO=` in a .env file should mean "not set", not "".
@@ -78,7 +112,7 @@ class Settings(BaseSettings):
             raise ValueError("LLM_BASE_URL must include a host")
         return value.rstrip("/")
 
-    @field_validator("ncbi_email", "crossref_mailto")
+    @field_validator("ncbi_email", "crossref_mailto", "openalex_mailto")
     @classmethod
     def _email_looks_valid(cls, value: str | None) -> str | None:
         # A very light sanity check (not full email validation): catches typos like "bob.example.com".
@@ -90,9 +124,18 @@ class Settings(BaseSettings):
         return value
 
     @property
+    def llm_configured(self) -> bool:
+        return bool(self.llm_base_url and self.llm_model)
+
+    @property
     def llm_enabled(self) -> bool:
-        """The model is used only when an endpoint and a model are configured AND the top-N limit is above zero."""
-        return bool(self.llm_base_url and self.llm_model) and self.evidence_llm_top_n > 0
+        """Model EVIDENCE EXTRACTION runs only when a model is configured AND the top-N limit is above zero."""
+        return self.llm_configured and self.evidence_llm_top_n > 0
+
+    @property
+    def synthesis_enabled(self) -> bool:
+        """The cited answer is written only when a model is configured AND synthesis_top_k is above zero."""
+        return self.llm_configured and self.synthesis_top_k > 0
 
     @property
     def pubmed_requests_per_second(self) -> int:
@@ -104,6 +147,21 @@ class Settings(BaseSettings):
         # Limits observed in Crossref's x-rate-limit-limit / x-concurrency-limit response headers
         # (2026-10-03): public pool 1 req/s, polite pool (mailto supplied) 3 req/s.
         return 3 if self.crossref_mailto else 1
+
+
+def _origin_list(value: str) -> list[str]:
+    return [origin.strip().rstrip("/") for origin in value.split(",") if origin.strip()]
+
+
+class CorsSettings(BaseSettings):
+    """Only CORS_ORIGINS. Read when the app object is built at import time, so it must never fail (no required fields)."""
+
+    model_config = SettingsConfigDict(env_file=ENV_FILE, env_file_encoding="utf-8", extra="ignore")
+    cors_origins: str = ""
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return _origin_list(self.cors_origins)
 
 
 @lru_cache  # build Settings once and reuse it, instead of re-reading the environment every time
