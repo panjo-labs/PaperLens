@@ -31,8 +31,8 @@ Research question → query normalization → PubMed **and** Crossref (searched 
   checked analysis of differences and possible gaps.
 * **Accounts and workspace** (SQLite): register/login, projects with saved papers (status, notes, tags), tasks, recent activity,
   `GET /dashboard`, and a citation manager (APA 7, Vancouver, BibTeX and RIS export). See `ARCHITECTURE.md` 20.1.
-* **Research-gap conversation** (`/projects/{id}/research-gap`): discuss possible gaps in a project's papers with the AI, turn by turn;
-  every point quotes the papers and is checked, the conversational message is labelled as not evidence.
+* **Evidence map** (`/projects/{id}/evidence-map`): what a project's saved papers studied, side by side, with coverage per dimension and
+  the gaps their authors state; built by code, no AI.
 * **Research network** (`/projects/{id}/network`, OpenAlex): papers, researchers, journals and institutions around a project's saved papers,
   with citation, authorship, co-authorship, publication, affiliation and related-work links; researcher profiles; cached per project.
 * **Evaluation**: `evaluation/` holds offline benchmarks for retrieval (`README.md`, `RESULTS.md`) and for evidence

@@ -28,6 +28,10 @@ _SELECT = ",".join(
         "published-print",
         "published-online",
         "URL",
+        "volume",
+        "issue",
+        "page",
+        "article-number",
     ]
 )
 

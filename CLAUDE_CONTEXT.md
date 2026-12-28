@@ -260,6 +260,11 @@ Sources: `ARCHITECTURE.md` section 17, `app/services/synthesis.py`, `app/schemas
   - Slice 8 (ARCHITECTURE 14.5): richer `/compare` table (groups; follow-up, quantitative, qualitative rows) and claim `topic`s incl.
     possible implications (must be worded as possibilities); research-gap conversation (`/projects/{id}/research-gap`, stored threads,
     message = not evidence, points checked). 978 tests pass. One live run each; one wrong gap point seen.
+  - 2026-12-28 later: AI research-gap conversation REMOVED (user decision); replaced by `GET /projects/{id}/evidence-map` (code only).
+    Comparison fixes (objective quotes allowed for describing studies, closing-bracket quote tolerance, rule-based details in the prompt);
+    not re-measured live: Groq free-tier daily token limit (200k/day) exhausted. 985 tests pass.
+  - 2026-12-28 later still: volume/issue/pages on `Paper` (PubMed, Crossref) used by all citation formats; failed-login limit,
+    `POST /auth/password`, `DELETE /auth/me`. 992 tests pass. Not committed.
   - Slice 9 (ARCHITECTURE 20.2): research network from OpenAlex per project (papers/researchers/journals/institutions; author_of,
     cites, co_authored_with, published_in, affiliated_with, related_to), cached in `network_cache`; researcher profiles. 985 tests pass.
 - **User decisions (2026-12-28, later):** build order = Slice 7 (done) -> richer comparison + research-gap conversation -> research network

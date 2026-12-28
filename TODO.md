@@ -30,8 +30,11 @@ Design lives in `ARCHITECTURE.md`; requirements in `PROJECT_SPEC.md`; measured r
       or hedge, "both papers ..." when one quote shows it. Candidates (unmeasured): a code check that flags causal verbs when every quote
       only says "associated/link/relationship"; asking the checker to compare hedges explicitly. Any change must be measured on NEW
       questions (the test set has now been judged).
-- [ ] **Evaluate the new AI features** (implications, gap conversation) once the user asks for quality control: both rely on the same
-      checker, which misread scope again live ("non-pregnant" taken to exclude post-partum women).
+- [x] Research-gap AI conversation **removed** (user decision, 2026-12-28) and replaced by the code-built evidence map (`/projects/{id}/evidence-map`).
+- [ ] **Re-measure the comparison fixes live** on the 6 recorded pairs (`run_synthesis_eval.py --set compare --pause 90`) once Groq's daily
+      token limit (200,000/day on the free tier) allows; then judge the kept statements.
+- [ ] **Free-tier capacity:** one comparison is about 8-9k tokens (draft + checker with full abstracts), at the edge of 8,000 tokens/minute,
+      and 200,000 tokens/day caps a day's use. Options: a paid tier, or another model (limits are per model).
 - [ ] **A human should spot-check** `synthesis_blind_test.json` (63 statements) and `comparison_judgments.json` before the numbers are quoted.
 - [ ] **Recommended `backend/.env` for the free tier:** `LLM_REASONING_EFFORT=low` (without it answers get cut off), `EVIDENCE_LLM_TOP_N=0`
       (leaves the token budget to synthesis + verification), `CORS_ORIGINS=http://localhost:3000` for a local frontend.
@@ -43,8 +46,9 @@ Design lives in `ARCHITECTURE.md`; requirements in `PROJECT_SPEC.md`; measured r
 - [ ] **Frontend** (user's spec): research network tab per project with three views sharing one detail panel: Papers (list + inspector, Linear-like), Graph
       (interactive citation network: papers, researchers, journals, institutions; author of, cites, co-authored with, published in,
       affiliated with, related to), Researchers (profiles, publications, co-authors, ResearchRabbit-like), data from OpenAlex.
-- [ ] Accounts: password reset, email verification, login rate limiting, account deletion.
-- [ ] Citation manager: use OpenAlex's volume, issue and pages (already fetched by the network) to complete APA and Vancouver references.
+- [x] Accounts: failed-login limit, change password, delete account (2026-12-28).
+- [ ] Accounts: password reset by email and email verification need an email-sending service (not chosen); per-IP sign-in limit.
+- [x] Citation manager: volume, issue and pages from PubMed and Crossref (2026-12-28). Papers saved earlier lack them.
 - [ ] Network: OpenAlex credits (about 1,000/day without a key) limit how many projects can be built per day; consider a key for deployment.
 
 - [x] **Run the Slice 4 model evaluation** (done 2026-12-24; results in `backend/evaluation/LLM_EVIDENCE_RESULTS.md`, `ARCHITECTURE.md` 16.6).

@@ -132,3 +132,35 @@ def test_exports_download_as_files_and_can_be_limited_to_chosen_papers(setup):
 def test_citations_need_a_signed_in_owner(setup, settings):
     c, who, pid, *_ = setup
     assert c.get(f"/projects/{pid}/citations").status_code == 401
+
+
+# --- volume, issue and pages ----------------------------------------------------------------------------------------------------
+
+
+def test_references_include_volume_issue_and_pages_when_known():
+    full = paper(volume="70", issue="2", pages="203-213")
+    assert apa(full)[0] == "Smith, J., & Patel, R. K. (2024). Yoga for chronic low back pain: a randomized trial. Spine, 70(2), 203\u2013213. https://doi.org/10.1/abc"
+    assert "<i>Spine</i>, <i>70</i>(2), 203\u2013213." in apa(full)[1]
+    assert vancouver(full)[0] == "Smith J, Patel RK. Yoga for chronic low back pain: a randomized trial. Spine. 2024;70(2):203-213. doi:10.1/abc"
+    out = bibtex([full])
+    assert "volume = {70}" in out and "number = {2}" in out and "pages = {203--213}" in out
+    lines = ris([full]).split("\r\n")
+    assert {"VL  - 70", "IS  - 2", "SP  - 203", "EP  - 213"} <= set(lines)
+
+
+def test_a_volume_without_issue_or_pages_is_still_cited():
+    assert apa(paper(volume="70"))[0].count("Spine, 70.") == 1
+    assert "2024;70." in vancouver(paper(volume="70"))[0]
+
+
+def test_parsers_read_volume_issue_and_pages(efetch_xml):
+    from app.providers.crossref_parser import parse_crossref_response
+    from app.providers.pubmed_parser import parse_pubmed_xml
+
+    chiro = next(p for p in parse_pubmed_xml(efetch_xml) if p.id == "pubmed:42813137")
+    assert (chiro.volume, chiro.issue, chiro.pages) == ("70", "2", "203-213")
+    item = {"DOI": "10.1/x", "title": ["T"], "volume": "12", "issue": "3", "page": "100-110"}
+    crossref = parse_crossref_response({"status": "ok", "message": {"items": [item]}})[0]
+    assert (crossref.volume, crossref.issue, crossref.pages) == ("12", "3", "100-110")
+    numbered = parse_crossref_response({"status": "ok", "message": {"items": [{**item, "page": None, "article-number": "e0123"}]}})[0]
+    assert numbered.pages == "e0123"

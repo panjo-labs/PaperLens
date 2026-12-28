@@ -132,8 +132,8 @@ def test_question_to_combined_deduplicated_ranked_papers(client, efetch_xml, ove
     # every paper has the same normalized shape plus provenance and score
     assert {tuple(sorted(p)) for p in papers} == {
         (
-            "abstract", "authors", "doi", "id", "journal", "provider_ranks", "publication_date",
-            "rank_score", "source", "source_id", "source_ids", "title", "url",
+            "abstract", "authors", "doi", "id", "issue", "journal", "pages", "provider_ranks", "publication_date",
+            "rank_score", "source", "source_id", "source_ids", "title", "url", "volume",
         )
     }
     assert {p["source"] for p in papers} == {"pubmed", "crossref"}

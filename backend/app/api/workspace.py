@@ -7,11 +7,14 @@ them in a worker thread, so SQLite work never blocks the event loop that serves 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from fastapi.responses import PlainTextResponse
 
+from app.schemas.evidence_map import EvidenceMap
 from app.schemas.workspace import (
     Citation,
     Credentials,
     Dashboard,
     PaperStatus,
+    AccountDeletion,
+    PasswordChange,
     PaperUpdate,
     Project,
     ProjectIn,
@@ -26,6 +29,7 @@ from app.schemas.workspace import (
 )
 from app.services.auth import AuthError, AuthService
 from app.services.citations import EXPORTS, STYLES
+from app.services.evidence_map import EvidenceMapService
 from app.services.workspace import Conflict, NotFound, WorkspaceService
 
 router = APIRouter()
@@ -87,6 +91,27 @@ def logout(authorization: str | None = Header(default=None), auth: AuthService =
 @router.get("/auth/me", response_model=User, tags=["accounts"])
 def me(user: User = Depends(current_user)) -> User:
     return user
+
+
+@router.post("/auth/password", status_code=204, tags=["accounts"])
+def change_password(body: PasswordChange, authorization: str | None = Header(default=None), user: User = Depends(current_user),
+                    auth: AuthService = Depends(get_auth)) -> Response:
+    """Change the password (the current one is required). Every other session is signed out."""
+    try:
+        auth.change_password(user.id, _bearer(authorization), body.current_password, body.new_password)
+    except AuthError as exc:
+        raise HTTPException(exc.status, exc.message) from None
+    return Response(status_code=204)
+
+
+@router.delete("/auth/me", status_code=204, tags=["accounts"])
+def delete_account(body: AccountDeletion, user: User = Depends(current_user), auth: AuthService = Depends(get_auth)) -> Response:
+    """Delete the account and everything in it (projects, saved papers, notes, tasks, activity). Cannot be undone."""
+    try:
+        auth.delete_account(user.id, body.password)
+    except AuthError as exc:
+        raise HTTPException(exc.status, exc.message) from None
+    return Response(status_code=204)
 
 
 # --- dashboard and projects ----------------------------------------------------------------------------------------------------
@@ -201,6 +226,19 @@ def delete_task(task_id: int, user: User = Depends(current_user), ws: WorkspaceS
     except NotFound as exc:
         raise _not_found(exc) from None
     return Response(status_code=204)
+
+
+# --- research gaps: the evidence map ---------------------------------------------------------------------------------------------
+
+
+@router.get("/projects/{project_id}/evidence-map", response_model=EvidenceMap, tags=["research gaps"])
+def evidence_map(project_id: int, request: Request, user: User = Depends(current_user)) -> EvidenceMap:
+    """What the project's saved papers studied, side by side, with the gaps their authors state. Built by code; no AI."""
+    service: EvidenceMapService = request.app.state.evidence_map
+    try:
+        return service.build(user.id, project_id)
+    except NotFound as exc:
+        raise _not_found(exc) from None
 
 
 # --- citation manager --------------------------------------------------------------------------------------------------------------

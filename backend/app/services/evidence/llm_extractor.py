@@ -169,12 +169,21 @@ _DASHES = str.maketrans(dict.fromkeys("\u2010\u2011\u2012\u2013\u2014\u2015\u221
 def _locate(text: str, quote: str) -> tuple[int, int] | None:
     """Where `quote` sits in `text`: exact match first, then the same words ignoring spacing and case. No fuzzy matching.
 
-    Dash variants are treated as equal; every other character, word and punctuation mark must match.
+    Dash variants are treated as equal; every other character, word and punctuation mark must match. One exception: a
+    quote cut short with a closing bracket or full stop added at its end ("... 0.90-1.02)" where the paper goes on
+    "... 0.90-1.02; I2 = 39.5%)") is matched without that last character, and the span is the paper's own text.
     """
     text = text.translate(_DASHES)
     q = quote.strip().translate(_DASHES)
     if not (3 <= len(q) <= MAX_QUOTE_CHARS):
         return None
+    found = _find(text, q)
+    if found is None and len(q) > 10 and q[-1] in ").]":
+        found = _find(text, q[:-1].rstrip())
+    return found
+
+
+def _find(text: str, q: str) -> tuple[int, int] | None:
     index = text.find(q)
     if index >= 0:
         return index, index + len(q)

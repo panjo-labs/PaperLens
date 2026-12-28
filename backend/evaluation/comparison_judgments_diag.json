@@ -1,0 +1,141 @@
+{
+  "cmp-t01": {
+    "question": "Compare these papers: which differences could explain their results, and which questions do they leave open? Research context: Does vitamin D supplementation reduce the risk of falls in older adults?",
+    "control": false,
+    "status": "answered",
+    "claims": [
+      {
+        "text": "The null result for both low and high vitamin D doses indicates that prescribing higher doses for fall prevention may not provide additional benefit in older adults.",
+        "kind": "inference",
+        "citations": [
+          {
+            "paper_id": "pubmed:37654099",
+            "quote": "neither low (<2,000 IU/day) nor high (≥2,000 and <4,000 IU/day) doses of vitamin D supplementation had any significant effect on the incidence of falls"
+          }
+        ],
+        "judgment": null,
+        "note": ""
+      }
+    ]
+  },
+  "cmp-t02": {
+    "question": "Compare these papers: which differences could explain their results, and which questions do they leave open? Research context: Is cognitive behavioural therapy effective for insomnia?",
+    "control": false,
+    "status": "answered",
+    "claims": [
+      {
+        "text": "The finding that CBT‑I is effective for insomnia in chronic pain patients suggests that clinicians could incorporate CBT‑I into multidisciplinary pain management programs to improve sleep quality.",
+        "kind": "inference",
+        "citations": [
+          {
+            "paper_id": "crossref:10.1177/2049463713489384",
+            "quote": "These clinical trials demonstrate that cognitive behavioural therapy for insomnia is effective as an intervention for insomnia in individuals suffering from chronic non-malignant pain."
+          }
+        ],
+        "judgment": null,
+        "note": ""
+      },
+      {
+        "text": "The evidence that digital CBT‑I improves both insomnia and depression implies that mental health services could offer therapist‑guided digital programs to address comorbid sleep and mood disorders.",
+        "kind": "inference",
+        "citations": [
+          {
+            "paper_id": "pubmed:38226714",
+            "quote": "Interventions for dCBT-I were significantly better than other control conditions in both reducing insomnia and improving depression in patients with depression and insomnia comorbidities."
+          }
+        ],
+        "judgment": null,
+        "note": ""
+      },
+      {
+        "text": "The lack of significant pain reduction indicates that future research might investigate whether adding pain‑specific CBT components to CBT‑I could enhance analgesic outcomes.",
+        "kind": "inference",
+        "citations": [
+          {
+            "paper_id": "crossref:10.1177/2049463713489384",
+            "quote": "Although improvements were noted in pain experienced by the participants, this was not a significant finding."
+          }
+        ],
+        "judgment": null,
+        "note": ""
+      },
+      {
+        "text": "The observation that therapist‑involved dCBT‑I has less shedding than self‑help suggests that future studies could compare cost‑effectiveness and adherence between guided and unguided digital CBT‑I.",
+        "kind": "inference",
+        "citations": [
+          {
+            "paper_id": "pubmed:38226714",
+            "quote": "therapist-involved dCBT-I has less shedding than self-help."
+          }
+        ],
+        "judgment": null,
+        "note": ""
+      }
+    ]
+  },
+  "cmp-t03": {
+    "question": "Compare these papers: which differences could explain their results, and which questions do they leave open? Research context: Does acupuncture reduce the frequency of migraine attacks?",
+    "control": false,
+    "status": "insufficient_evidence",
+    "claims": []
+  },
+  "cmp-t04": {
+    "question": "Compare these papers: which differences could explain their results, and which questions do they leave open? Research context: What is the effect of aerobic exercise on blood pressure in adults with hypertension?",
+    "control": false,
+    "status": "answered",
+    "claims": [
+      {
+        "text": "The two studies differ in the physiological outcomes they measured: Reed et al. (2024) examined cerebral pulsatility and central arterial compliance, whereas Ganjeh et al. (2024) evaluated systolic and diastolic blood pressure reductions.",
+        "kind": "synthesis",
+        "citations": [
+          {
+            "paper_id": "pubmed:38601998",
+            "quote": "Cerebral pulsatility showed a medium-to-large effect size increase with AET, although not statistically significant (P = 0.07, partial η2 = 0.11) compared with CON."
+          },
+          {
+            "paper_id": "pubmed:37872373",
+            "quote": "each 30 min/week aerobic exercise reduced SBP by 1.78 mmHg (95%CI: -2.22 to -1.33; n = 34, GRADE=low), DBP by 1.23 mmHg (95%CI: -1.53 to -0.93; n = 34, GRADE=moderate)"
+          }
+        ],
+        "judgment": null,
+        "note": ""
+      },
+      {
+        "text": "The meta‑analysis could inform clinicians that prescribing about 150 min/week of aerobic exercise may achieve the greatest systolic and diastolic blood pressure reductions in adults with hypertension.",
+        "kind": "inference",
+        "citations": [
+          {
+            "paper_id": "pubmed:37872373",
+            "quote": "the greatest decrement at 150 min/week (MD150 min/week = -7.23 mmHg, 95%CI: -9.08 to -5.39 for SBP and -5.58 mmHg, 95%CI: -6.90 to -4.27 for DBP)."
+          }
+        ],
+        "judgment": null,
+        "note": ""
+      },
+      {
+        "text": "The findings may suggest that future randomized trials should investigate the nonlinear dose‑response relationship between exercise duration and blood pressure outcomes.",
+        "kind": "inference",
+        "citations": [
+          {
+            "paper_id": "pubmed:37872373",
+            "quote": "A nonlinear dose-dependent decrement was seen on SBP and DBP, with the greatest decrement at 150 min/week"
+          }
+        ],
+        "judgment": null,
+        "note": ""
+      }
+    ]
+  },
+  "cmp-t05": {
+    "question": "Compare these papers: which differences could explain their results, and which questions do they leave open? Research context: Do probiotics prevent antibiotic-associated diarrhoea in children?",
+    "control": false,
+    "status": "failed (rate_limited)",
+    "claims": []
+  },
+  "cmp-t06": {
+    "question": "Compare these papers: which differences could explain their results, and which questions do they leave open? Research context: Is virtual reality training effective for improving balance after stroke?",
+    "control": false,
+    "status": "failed (rate_limited)",
+    "claims": []
+  }
+}

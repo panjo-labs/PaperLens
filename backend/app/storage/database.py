@@ -63,23 +63,6 @@ CREATE TABLE IF NOT EXISTS activity (
     summary    TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
-CREATE TABLE IF NOT EXISTS gap_threads (
-    id         INTEGER PRIMARY KEY,
-    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
-    title      TEXT NOT NULL,
-    entry_ids  TEXT NOT NULL,              -- JSON list of the project_papers ids under discussion
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS gap_messages (
-    id         INTEGER PRIMARY KEY,
-    thread_id  INTEGER NOT NULL REFERENCES gap_threads(id) ON DELETE CASCADE,
-    role       TEXT NOT NULL,              -- "user" or "assistant"
-    content    TEXT NOT NULL,              -- the user's words, or the assistant's conversational message
-    payload    TEXT NOT NULL DEFAULT '{}', -- assistant turns: checked points, questions, status, reasons (JSON)
-    created_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_gap_threads_project ON gap_threads(project_id);
 CREATE TABLE IF NOT EXISTS network_cache (
     project_id INTEGER PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
     signature  TEXT NOT NULL,              -- the saved paper ids it was built from: a change means rebuild

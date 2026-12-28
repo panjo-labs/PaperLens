@@ -96,7 +96,10 @@ STRICT RULES
 1. The papers below are the ONLY source. Do not use outside knowledge or what is "usually" true.
 2. Every A or B statement must cite at least two of the papers, with a quote copied EXACTLY, character for character, from
    each cited paper's title or abstract. No paraphrase, no "...", no corrected typos. Every quote has at least five words.
-3. Each quote must state what the statement relies on (what the study did or found), never the study's aim or background.
+3. Each quote must state what the statement relies on. To describe what a study is or studied (design, population,
+   intervention, outcomes), quote its objective or methods. To state a result or an implication, quote its results or
+   conclusions. Never quote background sentences about other research. Quote whole clauses, and stop where the paper's
+   sentence stops or at a comma: do not add or close brackets yourself.
 4. Say only what your quotes say, with the same strength of wording. Do not write any number that is not in your quotes.
 5. Do not describe study designs or sample sizes unless your quote states them. Do not mention authors, journals or DOIs.
    Do not put labels like [P1] inside the statement text; use the citations list.
@@ -168,6 +171,7 @@ _HEADING = re.compile(
     re.IGNORECASE,
 )
 _AIM_HEADINGS = ("objective", "aim", "purpose", "goal", "background", "introduction", "rationale", "context", "importance")
+_BACKGROUND_HEADINGS = ("background", "introduction", "rationale", "context", "importance")  # what OTHER work found
 _AIM_WORDING = re.compile(
     r"\b(?:the\s+)?(?:primary\s+|main\s+|secondary\s+)?(?:aims?|objectives?|purpose|goals?)\s+(?:of\s+(?:this|the\s+present|our)\b|was\b|were\b|is\b)"
     r"|\b(?:we|this\s+(?:study|review|trial|paper|meta-analysis))\s+(?:aim(?:ed|s)?|sought|set\s+out|intend(?:ed|s)?)\s+to\b"
@@ -273,7 +277,20 @@ def _rule_based_summary(evidence: Evidence | None) -> str:
     return " | ".join(parts)
 
 
-def build_user_prompt(question: str, labelled: Sequence[tuple[str, Paper]], evidence: dict[str, Evidence], template: str = OUTPUT_TEMPLATE) -> str:
+def _rule_based_details(evidence: Evidence | None) -> str:
+    """Comparisons: population, intervention, comparator and outcome measures as the rules found them (model-filled ones left out)."""
+    if evidence is None:
+        return ""
+    parts = []
+    for name, label in (("population", "Population"), ("intervention", "Intervention"), ("comparator", "Comparator"), ("outcomes", "Outcomes")):
+        field = getattr(evidence, name)
+        if field.status is not FieldStatus.UNAVAILABLE and name not in evidence.llm_fields:
+            parts.append(f"{label}: {'; '.join(field.values) if name == 'outcomes' else field.value}")
+    return " | ".join(parts)
+
+
+def build_user_prompt(question: str, labelled: Sequence[tuple[str, Paper]], evidence: dict[str, Evidence], template: str = OUTPUT_TEMPLATE,
+                      details: bool = False) -> str:
     blocks = []
     for label, paper in labelled:
         year = f" ({paper.publication_date[:4]})" if paper.publication_date else ""
@@ -281,6 +298,8 @@ def build_user_prompt(question: str, labelled: Sequence[tuple[str, Paper]], evid
         lines = [f"[{label}] TITLE: {paper.title}{year}"]
         if summary:
             lines.append(summary)
+        if details and (extra := _rule_based_details(evidence.get(paper.id))):
+            lines.append(extra)
         lines.append(f"ABSTRACT: {(paper.abstract or '')[:MAX_ABSTRACT_CHARS]}")
         blocks.append("\n".join(lines))
     return f"{template}\n\nQUESTION:\n{question}\n\nPAPERS:\n\n" + "\n\n".join(blocks)
@@ -329,6 +348,12 @@ def _readable(paper: Paper | None, label: str) -> str:
     return f"\"{' '.join(words[:6])}{'...' if len(words) > 6 else ''}\"{year}"
 
 
+def _is_background(paper: Paper, quote: SourceSpan) -> bool:
+    """True if the quote sits under a background heading: it describes other work, so it can support nothing about this study."""
+    headings = list(_HEADING.finditer((paper.abstract or "")[: quote.start]))
+    return bool(headings) and headings[-1].group(1).lower().startswith(_BACKGROUND_HEADINGS)
+
+
 def _is_aim_or_background(paper: Paper, quote: SourceSpan) -> bool:
     """True if the quote sits under an aim/background heading of the abstract, or is worded as the study's aim."""
     if _AIM_WORDING.search(quote.text):
@@ -367,7 +392,11 @@ def _check_claim(raw: Any, by_label: dict[str, Paper], min_papers: int = 1) -> C
         sources.append(ClaimSource(paper_id=paper.id, quote=_span_in(paper, citation.get("quote"))))
 
     for source in sources:
-        if source.quote.origin == "abstract" and _is_aim_or_background(by_paper_id[source.paper_id], source.quote):
+        if source.quote.origin != "abstract":
+            continue
+        # A comparison statement may describe WHAT a study is or studied, which its objective states; a finding may not rest on an aim.
+        describes_study = min_papers > 1
+        if _is_background(by_paper_id[source.paper_id], source.quote) or (not describes_study and _is_aim_or_background(by_paper_id[source.paper_id], source.quote)):
             raise _Rejected("a quote states the study's aim or background, not a finding")
     if all(_NULL_RESULT.search(s.quote.text) for s in sources) and not _CLAIM_STATES_NULL.search(text):
         raise _Rejected("the claim states an effect its quotes report as absent")
@@ -537,7 +566,7 @@ class EvidenceSynthesizer:
         started = time.perf_counter()
         payload, response = await generate_json(  # one retry on an unusable reply; then LLMError("bad_response")
             self._provider, system=COMPARE_SYSTEM_PROMPT if compare else SYSTEM_PROMPT,
-            user=build_user_prompt(question, labelled, evidence, COMPARE_OUTPUT_TEMPLATE if compare else OUTPUT_TEMPLATE),
+            user=build_user_prompt(question, labelled, evidence, COMPARE_OUTPUT_TEMPLATE if compare else OUTPUT_TEMPLATE, details=compare),
             schema=COMPARE_JSON_SCHEMA if compare else SYNTHESIS_JSON_SCHEMA,
         )
         drafted, report = ground_synthesis(payload, labelled, self.name, min_papers=2 if compare else 1)

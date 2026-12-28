@@ -127,6 +127,9 @@ def _merge(group: list[Paper]) -> Paper:
             "journal": next((p.journal for p in group if p.journal), None),
             "doi": next((p.doi for p in group if p.doi), None),
             "url": next((p.url for p in group if p.url), None),
+            # Volume, issue and pages travel together, from the first record that has a volume (else the first with pages).
+            **next(({"volume": p.volume, "issue": p.issue, "pages": p.pages} for p in group if p.volume),
+                   {"volume": None, "issue": None, "pages": next((p.pages for p in group if p.pages), None)}),
             # Each provider's original position is kept; if one provider listed the paper twice,
             # its better (lower) position is used.
             "provider_ranks": _merge_provider_ranks(group),

@@ -14,6 +14,15 @@ class Credentials(BaseModel):
     password: str = Field(min_length=1, max_length=256)
 
 
+class PasswordChange(BaseModel):
+    current_password: str = Field(min_length=1, max_length=256)
+    new_password: str = Field(min_length=1, max_length=256)
+
+
+class AccountDeletion(BaseModel):
+    password: str = Field(min_length=1, max_length=256)  # confirms it is really the account owner
+
+
 class User(BaseModel):
     id: int
     email: str

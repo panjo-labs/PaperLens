@@ -57,6 +57,9 @@ def test_research_success_shape(make_client, fake_provider):
         "journal": None,
         "publication_date": "2024-03",
         "doi": None,
+        "volume": None,  # volume / issue / pages: null when the provider gives none
+        "issue": None,
+        "pages": None,
         "source": "pubmed",
         "source_id": "1",
         "url": "https://pubmed.ncbi.nlm.nih.gov/1/",

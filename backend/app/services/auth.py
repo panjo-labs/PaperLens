@@ -10,11 +10,15 @@ import base64
 import hashlib
 import hmac
 import secrets
+import threading
+import time
 from datetime import datetime, timedelta, timezone
 
 from app.storage.database import Database, now
 
 SESSION_DAYS = 30
+MAX_FAILED_LOGINS = 5  # per email, within FAILED_LOGIN_WINDOW seconds; then sign-in is refused until the oldest failure ages out
+FAILED_LOGIN_WINDOW = 15 * 60
 MIN_PASSWORD_CHARS = 8
 _SCRYPT = {"n": 2**14, "r": 8, "p": 1}  # about 16 MB and tens of milliseconds per hash: slow for attackers, fine for logins
 
@@ -68,6 +72,20 @@ def _normal_email(email: str) -> str:
 class AuthService:
     def __init__(self, db: Database) -> None:
         self.db = db
+        # Recent failed sign-ins per email, kept in memory (one server process; forgotten on restart).
+        self._failures: dict[str, list[float]] = {}
+        self._lock = threading.Lock()
+
+    def _recent_failures(self, email: str) -> list[float]:
+        cutoff = time.monotonic() - FAILED_LOGIN_WINDOW
+        with self._lock:
+            recent = [t for t in self._failures.get(email, []) if t > cutoff]
+            self._failures[email] = recent
+            return recent
+
+    def _record_failure(self, email: str) -> None:
+        with self._lock:
+            self._failures.setdefault(email, []).append(time.monotonic())
 
     def register(self, email: str, password: str) -> tuple[dict, str]:
         email = _normal_email(email)
@@ -85,14 +103,20 @@ class AuthService:
             email = _normal_email(email)
         except AuthError:
             raise AuthError("Wrong email or password.", 401) from None
+        if len(self._recent_failures(email)) >= MAX_FAILED_LOGINS:
+            raise AuthError("Too many failed sign-in attempts for this email. Please wait 15 minutes and try again.", 429)
         with self.db.connect() as conn:
             row = conn.execute("SELECT id, email, password_hash FROM users WHERE email = ?", (email,)).fetchone()
         # The same message (and a hash computed either way) whether the email or the password was wrong.
         if row is None:
             verify_password(password, _dummy_hash())  # one scrypt either way, so timing does not reveal which emails exist
+            self._record_failure(email)
             raise AuthError("Wrong email or password.", 401)
         if not verify_password(password, row["password_hash"]):
+            self._record_failure(email)
             raise AuthError("Wrong email or password.", 401)
+        with self._lock:
+            self._failures.pop(email, None)  # a successful sign-in clears the count
         return {"id": row["id"], "email": row["email"]}, self._new_session(row["id"])
 
     def _new_session(self, user_id: int) -> str:
@@ -113,6 +137,27 @@ class AuthService:
                 conn.execute("DELETE FROM sessions WHERE token_hash = ?", (_token_hash(token),))
                 return None
         return {"id": row["id"], "email": row["email"]}
+
+    def _check_password(self, user_id: int, password: str) -> None:
+        with self.db.connect() as conn:
+            row = conn.execute("SELECT password_hash FROM users WHERE id = ?", (user_id,)).fetchone()
+        if row is None or not verify_password(password, row["password_hash"]):
+            raise AuthError("The current password is not correct.", 403)
+
+    def change_password(self, user_id: int, token: str, current: str, new: str) -> None:
+        """Needs the current password; signs out every OTHER session (this one stays signed in)."""
+        self._check_password(user_id, current)
+        if len(new) < MIN_PASSWORD_CHARS:
+            raise AuthError(f"The password must have at least {MIN_PASSWORD_CHARS} characters.", 422)
+        with self.db.connect() as conn:
+            conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (hash_password(new), user_id))
+            conn.execute("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?", (user_id, _token_hash(token)))
+
+    def delete_account(self, user_id: int, password: str) -> None:
+        """Needs the password. Removes the user and, through the database's cascades, everything they own."""
+        self._check_password(user_id, password)
+        with self.db.connect() as conn:
+            conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
 
     def logout(self, token: str) -> None:
         with self.db.connect() as conn:

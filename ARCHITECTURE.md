@@ -572,18 +572,20 @@ Implications are interpretations of ONE paper: at most two per paper, quoting th
 by code to be worded as a possibility** ("could", "may", "suggests" ...); the checker is told the topic and judges whether the quote
 makes that use a direct, reasonable reading within the population studied.
 
-**Research-gap conversation** (`app/services/gap_chat.py`, `app/api/gaps.py`, tables `gap_threads`, `gap_messages`):
-`POST /projects/{id}/research-gap` starts a thread over the project's saved papers (or chosen `entry_ids`, up to 8) with
-`"/research-gap"` or a first question; `POST .../research-gap/{thread}/messages` continues it; `GET` lists or resumes threads. Each
-assistant turn has a `message` (conversation, **not evidence**: sentences with numbers no kept quote states are removed), `points`
-(statements quoting the papers, 5+ word quotes, checked by code and by the full-abstract checker; gaps are `inference` with topic
-`gap`) and up to 3 `questions` for the user. The last 8 turns are sent as history. A model failure gives an `unavailable` turn with
-the reason; the user's message is kept. Two model requests per turn.
+**Research gaps: the evidence map (replaced the AI gap conversation, 2026-12-28).** The AI conversation was removed: finding a
+real gap needs the whole literature and full texts, and its one live run kept a wrong gap. `GET /projects/{id}/evidence-map`
+(`app/services/evidence_map.py`) is built by code from the saved papers' abstracts, no AI: one row per paper (design, evidence level,
+population, intervention, comparator, outcomes, sample size, follow-up, each with its sentence), coverage per dimension (each distinct
+value and which papers have it, plus papers where nothing was found, labelled "not found in the abstract", never "not studied"), and the
+gaps the authors state (limitations, calls for further research, stated uncertainties, verbatim with offsets).
 
-Live runs (2026-12-28, one each, two pelvic-floor reviews): compare answered with one kept difference (reasonable, a little strong:
-"focused solely on antenatal PFMT"), no implication survived the checks; the gap conversation kept one point that was **wrong**
-("non-pregnant women ... leaving a gap for post-partum populations": post-partum women are non-pregnant). Neither feature is
-evaluated; the checker's misreads remain the main weakness.
+**Comparison fixes from a recorded live diagnosis (2026-12-28, 4 usable pairs: 26 drafted, 8 kept, 6 of them implications).** Causes:
+6 x "aim or background" rejections (too strict: a statement about what a study IS may quote its objective), 3 x quotes cut short with a
+closing bracket added, 3 x numbers not quoted or an effect claimed from a null result (correct), 3 x checker "not supported" (correct).
+Fixes: in comparisons only background sentences are refused for difference and gap statements (implications must still quote a finding);
+a quote matches when it differs only by one added closing bracket or full stop at its end (the span is the paper's text); the compare
+prompt says which sections to quote for what and carries each paper's rule-based population, intervention, comparator and outcomes.
+**Not yet re-measured live:** the free tier's daily token limit (200,000 tokens/day for gpt-oss-20b on Groq) was exhausted.
 
 ### 14.1 Comparison
 
@@ -1034,10 +1036,17 @@ routes (run in a worker thread). Every query is scoped to the signed-in user; an
 * **Dashboard** `GET /dashboard`: active projects (with paper counts by status and open tasks), papers marked "reading" to resume, open
   tasks (dated first), and the 20 most recent activity lines (project created, paper saved, status changed, notes edited, task added/done).
 * **Citation manager**: `GET /projects/{id}/citations?style=apa|vancouver` (text + HTML with the journal in italics) and
-  `GET /projects/{id}/citations/export?format=bibtex|ris[&entry_ids=...]` as a file download. Limits: surnames are taken as the last word
-  (plus particles like "van der"); volume, issue and pages are not in our metadata yet; titles keep the provider's capitalisation.
+  `GET /projects/{id}/citations/export?format=bibtex|ris[&entry_ids=...]` as a file download. Volume, issue and pages come from PubMed
+  (`JournalIssue/Volume`, `Issue`, `MedlinePgn` or the e-location) and Crossref (`volume`, `issue`, `page` or `article-number`) and are
+  carried through deduplication as one set (`Paper.volume/issue/pages`, additive); APA 7 prints "Journal, 70(2), 203–213.", Vancouver
+  "2026;70(2):203-213.", BibTeX `volume/number/pages`, RIS `VL/IS/SP/EP`. Papers saved before this change have none. Limits: surnames
+  are taken as the last word (plus particles like "van der"); titles keep the provider's capitalisation.
+* **Account safety:** 5 failed sign-ins for one email within 15 minutes refuse further attempts (429) until the oldest ages out; a
+  success clears the count (in memory: one process, reset on restart). `POST /auth/password` changes the password (current one
+  required) and signs out every other session. `DELETE /auth/me` (password required) deletes the account and, by cascade, its projects,
+  saved papers, notes, tasks, activity and cached networks.
 
-Not done: password reset, email verification, login rate limiting, account deletion.
+Not done: password reset by email and email verification (both need an email-sending service); a per-IP sign-in limit.
 
 ### 20.2 Slice 9: the research network (OpenAlex)
 

@@ -1,0 +1,38 @@
+{
+  "cmp-t01": {
+    "question": "Compare these papers: which differences could explain their results, and which questions do they leave open? Research context: Does vitamin D supplementation reduce the risk of falls in older adults?",
+    "control": false,
+    "status": "failed (rate_limited)",
+    "claims": []
+  },
+  "cmp-t02": {
+    "question": "Compare these papers: which differences could explain their results, and which questions do they leave open? Research context: Is cognitive behavioural therapy effective for insomnia?",
+    "control": false,
+    "status": "failed (rate_limited)",
+    "claims": []
+  },
+  "cmp-t03": {
+    "question": "Compare these papers: which differences could explain their results, and which questions do they leave open? Research context: Does acupuncture reduce the frequency of migraine attacks?",
+    "control": false,
+    "status": "failed (rate_limited)",
+    "claims": []
+  },
+  "cmp-t04": {
+    "question": "Compare these papers: which differences could explain their results, and which questions do they leave open? Research context: What is the effect of aerobic exercise on blood pressure in adults with hypertension?",
+    "control": false,
+    "status": "failed (rate_limited)",
+    "claims": []
+  },
+  "cmp-t05": {
+    "question": "Compare these papers: which differences could explain their results, and which questions do they leave open? Research context: Do probiotics prevent antibiotic-associated diarrhoea in children?",
+    "control": false,
+    "status": "failed (rate_limited)",
+    "claims": []
+  },
+  "cmp-t06": {
+    "question": "Compare these papers: which differences could explain their results, and which questions do they leave open? Research context: Is virtual reality training effective for improving balance after stroke?",
+    "control": false,
+    "status": "failed (rate_limited)",
+    "claims": []
+  }
+}

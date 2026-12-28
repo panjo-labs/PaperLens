@@ -16,6 +16,10 @@ class Paper(BaseModel):
     # Partial dates keep the precision the provider gave: "2024", "2024-03", "2024-03-15".
     publication_date: str | None = None
     doi: str | None = None
+    # Where the article sits in its journal, as the provider gives it (used by reference formats). None when not given.
+    volume: str | None = None
+    issue: str | None = None
+    pages: str | None = None  # e.g. "570-575" or an article number such as "e0123"
     source: str  # which provider returned it: "pubmed" or "crossref"
     source_id: str  # the provider's own ID (PMID for PubMed, DOI for Crossref)
     url: str | None = None

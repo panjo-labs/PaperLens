@@ -251,3 +251,41 @@ def test_counts_without_statistics_are_not_reported_as_qualitative_findings():
     ev = {counted.id: RuleBasedEvidenceExtractor().extract_sync(counted), B.id: EVIDENCE[B.id]}
     qualitative = {r.dimension: r for r in build_table([counted, B], ev)}["qualitative findings"].cells[counted.id]
     assert "15 RCTs" not in qualitative.value and "Women valued supervised sessions." in qualitative.value
+
+
+# --- reliability fixes found from live runs (2026-12-28) ------------------------------------------------------------------------
+
+OBJECTIVE_PAPER = paper("pubmed:21", "OBJECTIVE: To assess yoga in community-dwelling adults aged 65 years or older.\n"
+                                     "RESULTS: Falls fell with yoga (OR = 0.96; 95%CI: 0.90-1.02; I2 = 39.5%).", "Yoga in older adults")
+
+
+async def test_a_comparison_may_quote_a_studys_objective_to_say_what_it_studied():
+    describe = {"text": "One trial studied community-dwelling older adults; the other trial studied adults with chronic low back pain.",
+                "kind": "synthesis", "citations": [{"paper": "P1", "quote": "To assess yoga in community-dwelling adults aged 65 years or older."},
+                                                   {"paper": "P2", "quote": "80 adults with chronic low back pain"}]}
+    llm = ScriptedLLM({"claims": [describe]}, {"verdicts": [verdict(1)]})
+    result = await service(llm).compare(ComparisonRequest(papers=[OBJECTIVE_PAPER, A]))
+    assert [c.topic for c in result.analysis.claims] == ["difference"]
+
+
+async def test_an_implication_still_cannot_rest_on_an_aim():
+    impl = {"paper": "P1", "scope": "real-world", "text": "Yoga could be offered to older adults living at home.",
+            "quote": "To assess yoga in community-dwelling adults aged 65 years or older."}
+    llm = ScriptedLLM({"claims": [], "implications": [impl]}, {"verdicts": []})
+    result = await service(llm).compare(ComparisonRequest(papers=[OBJECTIVE_PAPER, A]))
+    assert result.analysis.claims == [] and result.analysis.rejected_claims == 1
+
+
+async def test_a_quote_cut_short_with_an_added_closing_bracket_is_matched_to_the_papers_text():
+    impl = {"paper": "P1", "scope": "academic", "text": "This null result may prompt trials of other fall-prevention approaches.",
+            "quote": "Falls fell with yoga (OR = 0.96; 95%CI: 0.90-1.02)"}
+    llm = ScriptedLLM({"claims": [], "implications": [impl]}, {"verdicts": [verdict(1)]})
+    result = await service(llm).compare(ComparisonRequest(papers=[OBJECTIVE_PAPER, A]))
+    quote = result.analysis.claims[0].sources[0].quote
+    assert quote.text == "Falls fell with yoga (OR = 0.96; 95%CI: 0.90-1.02" and OBJECTIVE_PAPER.abstract[quote.start:quote.end] == quote.text
+
+
+async def test_the_compare_prompt_carries_each_papers_rule_based_details():
+    llm = ScriptedLLM({"claims": []})
+    await service(llm, verify=False).compare(ComparisonRequest(papers=[A, B]))
+    assert "Population: adults with chronic low back pain" in llm.calls[0]["user"]

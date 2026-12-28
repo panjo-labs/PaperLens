@@ -91,3 +91,58 @@ def test_password_hashes_are_salted_and_verify_only_the_right_password():
     assert verify_password(PASSWORD, first) and verify_password(PASSWORD, second)
     assert not verify_password(PASSWORD + "x", first)
     assert not verify_password(PASSWORD, "garbage") and not verify_password(PASSWORD, "scrypt$1$2$3$!!$!!")
+
+
+# --- failed-login limit, password change, account deletion -------------------------------------------------------------------
+
+
+def test_repeated_wrong_passwords_lock_that_email_for_a_while(client, monkeypatch):
+    import app.services.auth as auth
+
+    register(client)
+    clock = [1000.0]
+    monkeypatch.setattr(auth.time, "monotonic", lambda: clock[0])
+    for _ in range(auth.MAX_FAILED_LOGINS):
+        assert client.post("/auth/login", json={"email": EMAIL, "password": "wrong wrong"}).status_code == 401
+    locked = client.post("/auth/login", json={"email": EMAIL, "password": PASSWORD})  # even the right password waits
+    assert locked.status_code == 429 and "wait 15 minutes" in locked.json()["detail"]
+    assert client.post("/auth/login", json={"email": "other@example.edu", "password": "x"}).status_code == 401  # other emails unaffected
+    clock[0] += auth.FAILED_LOGIN_WINDOW + 1
+    assert client.post("/auth/login", json={"email": EMAIL, "password": PASSWORD}).status_code == 200
+
+
+def test_a_successful_login_clears_earlier_failures(client):
+    register(client)
+    for _ in range(4):
+        client.post("/auth/login", json={"email": EMAIL, "password": "wrong wrong"})
+    assert client.post("/auth/login", json={"email": EMAIL, "password": PASSWORD}).status_code == 200
+    for _ in range(4):
+        assert client.post("/auth/login", json={"email": EMAIL, "password": "wrong wrong"}).status_code == 401  # count restarted
+
+
+def test_changing_the_password_needs_the_current_one_and_signs_out_other_sessions(client):
+    here = register(client).json()["token"]
+    elsewhere = client.post("/auth/login", json={"email": EMAIL, "password": PASSWORD}).json()["token"]
+    wrong = client.post("/auth/password", json={"current_password": "nope nope", "new_password": "a brand new password"}, headers=bearer(here))
+    assert wrong.status_code == 403
+    assert client.post("/auth/password", json={"current_password": PASSWORD, "new_password": "short"}, headers=bearer(here)).status_code == 422
+
+    assert client.post("/auth/password", json={"current_password": PASSWORD, "new_password": "a brand new password"}, headers=bearer(here)).status_code == 204
+    assert client.get("/auth/me", headers=bearer(here)).status_code == 200  # this session stays
+    assert client.get("/auth/me", headers=bearer(elsewhere)).status_code == 401  # others are signed out
+    assert client.post("/auth/login", json={"email": EMAIL, "password": PASSWORD}).status_code == 401
+    assert client.post("/auth/login", json={"email": EMAIL, "password": "a brand new password"}).status_code == 200
+
+
+def test_deleting_the_account_needs_the_password_and_removes_everything(client, settings):
+    token = register(client).json()["token"]
+    pid = client.post("/projects", json={"name": "P"}, headers=bearer(token)).json()["id"]
+    client.post("/tasks", json={"title": "T", "project_id": pid}, headers=bearer(token))
+    assert client.request("DELETE", "/auth/me", json={"password": "nope nope"}, headers=bearer(token)).status_code == 403
+    assert client.request("DELETE", "/auth/me", json={"password": PASSWORD}, headers=bearer(token)).status_code == 204
+
+    assert client.get("/auth/me", headers=bearer(token)).status_code == 401
+    with sqlite3.connect(settings.database_path) as conn:
+        for table in ("users", "sessions", "projects", "tasks", "activity"):
+            assert conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] == 0, table
+    assert register(client).status_code == 201  # the email can be used again

@@ -3,7 +3,8 @@
 Honest limits:
 * Providers give authors as "Given Family" ("Lesley D Gillespie"). The surname is taken as the last word, plus a lowercase
   particle before it ("van der Berg"); a surname written first, or a two-word surname without a particle, will be split wrong.
-* Volume, issue and page numbers are not in our metadata yet, so the references give journal, year and DOI only.
+* Volume, issue and pages come from PubMed or Crossref when they give them; papers saved before that was added (or whose
+  provider gives none) are cited with journal, year and DOI only.
 * Titles are kept as the provider wrote them (APA's sentence case is not applied automatically).
 """
 
@@ -72,11 +73,26 @@ def apa(paper: Paper) -> tuple[str, str]:
     year = f"({_year(paper) or 'n.d.'})."
     title = _sentence(paper.title)
     head = f"{authors} {year} {title}" if authors else f"{title} {year}"  # no author: the title takes the author's place
-    tail = [_sentence(paper.journal) if paper.journal else None, _link(paper)]
-    text = " ".join([head] + [t for t in tail if t])
-    head_html = html.escape(head)
-    tail_html = [f"<i>{html.escape(paper.journal)}</i>." if paper.journal else None, html.escape(_link(paper)) if _link(paper) else None]
-    return text, " ".join([head_html] + [t for t in tail_html if t])
+    source, source_html = _apa_source(paper)
+    link = _link(paper)
+    text = " ".join(x for x in (head, source, link) if x)
+    return text, " ".join(x for x in (html.escape(head), source_html, html.escape(link) if link else None) if x)
+
+
+def _apa_source(paper: Paper) -> tuple[str | None, str | None]:
+    """"Journal, 12(3), 100–110." with the journal and volume in italics (APA 7); only the parts we have."""
+    if not paper.journal:
+        return None, None
+    pages = paper.pages.replace("-", "\u2013") if paper.pages else None  # APA uses an en dash in page ranges
+    text, markup = paper.journal, f"<i>{html.escape(paper.journal)}</i>"
+    if paper.volume:
+        issue = f"({paper.issue})" if paper.issue else ""
+        text += f", {paper.volume}{issue}"
+        markup += f", <i>{html.escape(paper.volume)}</i>{html.escape(issue)}"
+    if pages:
+        text += f", {pages}"
+        markup += f", {html.escape(pages)}"
+    return f"{text}.", f"{markup}."
 
 
 # --- Vancouver (ICMJE / NLM) -----------------------------------------------------------------------------------------------
@@ -92,7 +108,10 @@ def vancouver(paper: Paper) -> tuple[str, str]:
     parts = [authors, _sentence(paper.title)]
     if paper.journal:
         parts.append(_sentence(paper.journal))
-    if _year(paper):
+    if _year(paper) and paper.volume:  # "2024;12(3):100-110."
+        issue = f"({paper.issue})" if paper.issue else ""
+        parts.append(f"{_year(paper)};{paper.volume}{issue}" + (f":{paper.pages}." if paper.pages else "."))
+    elif _year(paper):
         parts.append(f"{_year(paper)}.")
     if paper.doi:
         parts.append(f"doi:{paper.doi}")
@@ -133,7 +152,8 @@ def bibtex(papers: list[Paper]) -> str:
         used.add(key)
         authors = " and ".join(f"{_latex(f)}, {_latex(' '.join(g))}" if g else _latex(f) for f, g in map(split_name, paper.authors))
         fields = [("author", authors), ("title", "{" + _latex(paper.title) + "}"), ("journal", _latex(paper.journal or "")),
-                  ("year", _year(paper) or ""), ("doi", paper.doi or ""), ("url", _link(paper) or "")]
+                  ("year", _year(paper) or ""), ("volume", _latex(paper.volume or "")), ("number", _latex(paper.issue or "")),
+                  ("pages", _latex(paper.pages.replace("-", "--")) if paper.pages else ""), ("doi", paper.doi or ""), ("url", _link(paper) or "")]
         body = ",\n".join(f"  {name} = {{{value}}}" for name, value in fields if value)
         entries.append(f"@article{{{key},\n{body}\n}}")
     return "\n\n".join(entries) + "\n"
@@ -150,7 +170,9 @@ def ris(papers: list[Paper]) -> str:
             family, given = split_name(name)
             lines.append(f"AU  - {family}, {' '.join(given)}" if given else f"AU  - {family}")
         lines.append(f"TI  - {paper.title}")
+        start, _, end = (paper.pages or "").partition("-")
         for tag, value in (("T2", paper.journal), ("PY", _year(paper)), ("DA", (paper.publication_date or "").replace("-", "/") or None),
+                           ("VL", paper.volume), ("IS", paper.issue), ("SP", start or None), ("EP", end or None),
                            ("DO", paper.doi), ("UR", _link(paper)), ("AB", " ".join((paper.abstract or "").split()) or None)):
             if value:
                 lines.append(f"{tag}  - {value}")
