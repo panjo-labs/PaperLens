@@ -24,7 +24,7 @@ def drafted(*claims):
 
 
 def verdict(n, v="supported", answers=True):
-    return {"id": n, "verdict": v, "answers_question": answers, "problem": ""}
+    return {"id": n, "verdict": v, "answers_question": answers, "omits_contrary": False, "problem": ""}
 
 
 class ScriptedLLM:
@@ -231,3 +231,33 @@ async def test_a_rate_limit_is_not_retried():
     with pytest.raises(LLMError):
         await EvidenceSynthesizer(llm).synthesize(QUESTION, PAPERS, {})
     assert len(llm.calls) == 1
+
+
+# --- an interpretation must be explicitly cleared of omitting a contrary result --------------------------------------
+
+
+def _interpretation():
+    return drafted(claim("Yoga could be offered to adults with back pain.", "inference", ("P1", PAPERS[0].abstract.split(". ")[0])))
+
+
+@pytest.mark.parametrize(("omits", "kept_count"), [(False, 1), (True, 0), (None, 0)])  # None: the field is missing
+def test_an_interpretation_is_kept_only_when_the_checker_says_it_omits_nothing(omits, kept_count):
+    claims = _interpretation()
+    assert claims, "the fixture claim must pass the code checks"
+    entry = {"id": 1, "verdict": "supported", "answers_question": True, "problem": ""}
+    if omits is not None:
+        entry["omits_contrary"] = omits
+    kept, report = apply_verdicts({"verdicts": [entry]}, claims)
+    assert len(kept) == kept_count
+    if kept_count == 0:
+        assert report.dropped == [(1, "a second check found the interpretation leaves out a contrary result in its quotes")]
+
+
+def test_a_direct_claim_does_not_need_the_contrary_field():
+    claims = drafted(GOOD_DIRECT)
+    kept, _ = apply_verdicts({"verdicts": [{"id": 1, "verdict": "supported", "answers_question": True, "problem": ""}]}, claims)
+    assert kept == claims
+
+
+def test_the_checker_is_asked_about_omitted_contrary_results():
+    assert "omits_contrary" in SYSTEM_PROMPT and "omits_contrary" in VERIFICATION_JSON_SCHEMA["properties"]["verdicts"]["items"]["properties"]

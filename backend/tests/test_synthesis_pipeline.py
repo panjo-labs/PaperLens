@@ -155,7 +155,7 @@ def approve_all(request: httpx.Request) -> httpx.Response:
     """A checker that approves every claim it is shown."""
     user = json.loads(request.content)["messages"][1]["content"]
     count = len(re.findall(r"^CLAIM \d+ ", user, re.MULTILINE))
-    return chat({"verdicts": [{"id": n, "verdict": "supported", "answers_question": True, "problem": ""} for n in range(1, count + 1)]})
+    return chat({"verdicts": [{"id": n, "verdict": "supported", "answers_question": True, "omits_contrary": False, "problem": ""} for n in range(1, count + 1)]})
 
 
 def faithful_synthesis(request: httpx.Request) -> httpx.Response:

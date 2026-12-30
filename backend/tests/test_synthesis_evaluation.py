@@ -123,8 +123,8 @@ def full_raw(case_id, case, verdicts):
 
 def test_a_full_pipeline_run_replays_through_the_verifier(cases):
     case = cases["q01"]
-    verdicts = [{"id": 1, "verdict": "supported", "answers_question": True, "problem": ""},
-                {"id": 2, "verdict": "partly", "answers_question": True, "problem": "x"}]
+    verdicts = [{"id": 1, "verdict": "supported", "answers_question": True, "omits_contrary": False, "problem": ""},
+                {"id": 2, "verdict": "partly", "answers_question": True, "omits_contrary": False, "problem": "x"}]
     result = se.grade(cases, [full_raw("q01", case, verdicts)], "m")
     entry = result["cases"]["q01"]
 

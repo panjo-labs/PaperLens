@@ -66,7 +66,8 @@ STRICT RULES
 6. Every cited paper must support the claim on its own; never cite a paper only for context.
 7. kind: "direct" = reported by one paper (including a review's own conclusion); "synthesis" = a conclusion that
    combines findings from two or more DIFFERENT papers, citing each of them; "inference" = your interpretation of
-   the evidence (use rarely, only when clearly supported).
+   the evidence (use rarely, only when clearly supported). An interpretation must not keep only the favourable part of
+   a quote: if the quote also reports something that did NOT improve or differ, say so in the claim.
 8. Do not describe study designs or sample sizes in the claim text unless your quote states them: the system adds the
    evidence level of each claim itself. Do not write any number that is not in your quotes. Do not mention authors, journals, DOIs or any paper that is
    not listed. Do not put labels like [P1] inside the claim text; use the citations list.
@@ -90,7 +91,8 @@ C. "implications": for EACH paper, at most two statements on what its findings c
    use in practice (clinical, educational, policy, industry). scope "academic": if the work is mainly of academic value,
    what further research or understanding it could lead to. Word every implication as a possibility ("could", "may",
    "might", "suggests"), keep it within the population and setting the paper studied, and quote the finding or conclusion
-   it rests on (at least five words). Never present an implication as an established fact.
+   it rests on (at least five words). Never present an implication as an established fact. If the quoted finding is
+   mixed ("reduced pain but did not improve function"), the implication must say so ("may help with pain, but not function").
 
 STRICT RULES
 1. The papers below are the ONLY source. Do not use outside knowledge or what is "usually" true.
@@ -181,7 +183,11 @@ _AIM_WORDING = re.compile(
 # A quote reporting that something did NOT differ / change / work cannot support a claim that it did.
 _NULL_RESULT = re.compile(
     r"\bno\s+(?:statistically\s+|clinically\s+)?(?:significant\s+|important\s+|meaningful\s+)*(?:differences?|effects?|changes?|improvements?|benefits?|associations?)\b"
-    r"|\bnot\s+(?:statistically\s+)?significant(?:ly)?\b|\bdid\s+not\s+(?:differ|improve|reduce|change|affect|show)\b",
+    r"|\bnot\s+(?:statistically\s+)?significant(?:ly)?\b"
+    # "did not enhance", "does not significantly improve", "were not associated", "failed to reduce" ...
+    r"|\b(?:did|does|do|was|were|is|are)\s+not\s+(?:significantly\s+|statistically\s+|meaningfully\s+)?"
+    r"(?:differ|improve|reduce|change|affect|show|enhance|increase|decrease|lower|alter|influence|prevent|benefit|associated|effective|superior)\w*\b"
+    r"|\bfailed\s+to\s+(?:show|improve|reduce|enhance|demonstrate|find)\b|\bno\s+evidence\s+(?:of|that|for)\b|\bineffective\b",
     re.IGNORECASE,
 )
 # Words that show a claim itself reports the absence or equality ("no difference", "similar", "did not improve" ...).
@@ -189,6 +195,11 @@ _CLAIM_STATES_NULL = re.compile(
     r"\b(?:no|not|nor|neither|without|similar(?:ly)?|comparable|equivalent|unchanged|inconclusive|unclear|did\s+not|does\s+not|do\s+not)\b",
     re.IGNORECASE,
 )
+# A quote that sets two results against each other ("Although A improved, B did not"): mixed, not null-only.
+_CONTRAST = re.compile(r"\b(?:although|though|but|however|whereas|while|despite|yet)\b", re.IGNORECASE)
+# An interpretation that rests on a quote with a negative or null result must show it is not the whole story: it states
+# the null result, or limits itself ("only pain, not function", "but", "although", "mixed").
+_CLAIM_LIMITS_ITSELF = re.compile(r"\b(?:only|but|however|although|though|whereas|while|mixed|limited|partial(?:ly)?)\b", re.IGNORECASE)
 # "[P1]", "(P1, P3)", "[P2; P4]": labels the model was told not to put in the text; removed, never interpreted.
 _LABELS_IN_TEXT = re.compile(r"\s*[\[(]\s*P\d+(?:\s*(?:,|;|and)\s*P\d+)*\s*[\])]")
 # A number in running text: "80", "1,422", "0.05", "12.5". Not the digit in "P1" or "COVID-19"-style words.
@@ -369,6 +380,7 @@ def _check_claim(raw: Any, by_label: dict[str, Paper], min_papers: int = 1) -> C
     if not isinstance(text, str):
         raise _Rejected("the claim has no text")
     text = " ".join(_LABELS_IN_TEXT.sub("", text).split())
+    text = text[:1].upper() + text[1:]  # models sometimes start mid-sentence ("could suggest that ...")
     if not (MIN_CLAIM_CHARS <= len(text) <= MAX_CLAIM_CHARS):
         raise _Rejected("the claim is too short or too long")
     kind = raw.get("kind")
@@ -398,8 +410,16 @@ def _check_claim(raw: Any, by_label: dict[str, Paper], min_papers: int = 1) -> C
         describes_study = min_papers > 1
         if _is_background(by_paper_id[source.paper_id], source.quote) or (not describes_study and _is_aim_or_background(by_paper_id[source.paper_id], source.quote)):
             raise _Rejected("a quote states the study's aim or background, not a finding")
-    if all(_NULL_RESULT.search(s.quote.text) for s in sources) and not _CLAIM_STATES_NULL.search(text):
+    # Only a quote that reports NOTHING but a null result rules out an effect claim; a mixed quote ("reduced pain, but did
+    # not improve function") also states an effect, which the meaning check then judges.
+    if all(_NULL_RESULT.search(s.quote.text) and not _CONTRAST.search(s.quote.text) for s in sources) and not _CLAIM_STATES_NULL.search(text):
         raise _Rejected("the claim states an effect its quotes report as absent")
+    # An AI interpretation may not keep the positive half of a quote and drop its negative half ("KT reduced pain ...,
+    # it did not enhance knee function" -> "clinicians might add KT"): if ANY quote reports a null result, the
+    # interpretation must acknowledge it.
+    if (kind == "inference" and any(_NULL_RESULT.search(s.quote.text) for s in sources)
+            and not (_CLAIM_STATES_NULL.search(text) or _CLAIM_LIMITS_ITSELF.search(text))):
+        raise _Rejected("an interpretation leaves out a negative or null result stated in its own quote")
     quoted = set().union(*(_numbers(s.quote.text) for s in sources))
     if _numbers(text) - quoted:
         raise _Rejected("the claim states a number that is not in its quotes")

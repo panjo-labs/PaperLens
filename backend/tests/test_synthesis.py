@@ -352,7 +352,41 @@ def test_results_and_conclusions_after_an_inline_heading_are_still_accepted():
 
 def test_a_claim_of_an_effect_cannot_cite_only_a_null_result():
     assert check_one("Yoga reduced pain more than stretching.", "Pain did not differ between groups.") == ["the claim states an effect its quotes report as absent"]
-    assert check_one("Yoga was better than stretching.", "Yoga was not superior to stretching.") == []  # no null pattern: left to judging
+    # "not superior", "did not enhance": wider null wording, so the contradiction is caught by code, not left to judging
+    assert check_one("Yoga was better than stretching.", "Yoga was not superior to stretching.") == ["the claim states an effect its quotes report as absent"]
+    assert check_one("Taping improved knee function.", "Taping did not enhance knee function.",
+                     "RESULTS: Taping did not enhance knee function.") == ["the claim states an effect its quotes report as absent"]
+
+
+# --- an AI interpretation may not keep only the favourable half of a mixed quote -------------------------------------
+
+MIXED = "Although KT plus exercise reduced pain better than exercise, it did not enhance knee function in patients with KOA."
+MIXED_ABSTRACT = f"METHODS: Patients were randomised to KT plus exercise or exercise. RESULTS: {MIXED}"
+OMITS = ["an interpretation leaves out a negative or null result stated in its own quote"]
+
+
+def test_an_interpretation_that_drops_the_null_half_of_its_quote_is_rejected():
+    # The real case: the positive half became a recommendation; "did not enhance knee function" was left out.
+    assert check_one("Clinicians might consider adding KT to exercise programs for patients seeking pain relief.", MIXED, MIXED_ABSTRACT, kind="inference") == OMITS
+
+
+@pytest.mark.parametrize("text", [
+    "KT might help with pain when added to exercise, but not with knee function.",
+    "Adding KT to exercise may relieve pain, although it did not improve knee function.",
+    "KT may be useful only for pain relief in knee osteoarthritis.",
+])
+def test_an_interpretation_that_acknowledges_the_null_result_is_kept(text):
+    assert check_one(text, MIXED, MIXED_ABSTRACT, kind="inference") == []
+
+
+def test_a_direct_claim_may_report_one_finding_of_a_mixed_quote():
+    # Reporting what the paper found is not an interpretation: "reduced pain" is stated as such in the quote.
+    assert check_one("KT plus exercise reduced pain more than exercise alone.", MIXED, MIXED_ABSTRACT) == []
+
+
+def test_an_interpretation_of_a_purely_positive_quote_needs_no_hedge_about_nulls():
+    assert check_one("Yoga could be offered to adults with back pain.", "Yoga reduced back pain in adults.",
+                     "RESULTS: Yoga reduced back pain in adults.", kind="inference") == []
 
 
 @pytest.mark.parametrize("text", ["Pain did not differ between yoga and comparison groups.", "Yoga and the comparison produced similar pain outcomes.",
@@ -400,3 +434,9 @@ def test_bare_labels_in_the_text_become_readable_paper_names():
                                                       ("P2", "Yoga improved back pain compared with no exercise."))]},
                                     [("P1", named), ("P2", untitled)], "llm:test")
     assert synthesis.claims[0].text == 'Smith et al. (2024) found less pain than "Yoga for back pain: a systematic..." (2024) suggests.'
+
+
+def test_a_claim_that_starts_mid_sentence_is_capitalised():
+    synthesis, _ = ground_synthesis({"claims": [claim("yoga reduced back pain in adults.", "direct", ("P1", "Yoga reduced back pain in adults."))]},
+                                    [("P1", paper("pubmed:5", "RESULTS: Yoga reduced back pain in adults."))], "llm:test")
+    assert synthesis.claims[0].text == "Yoga reduced back pain in adults."

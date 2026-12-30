@@ -5,7 +5,8 @@ says what the claim says: in the evaluations, real quotes were used for claims t
 as its finding, "no difference" cited for an effect, a correlation reported as a cause). This pass asks the model,
 in a separate request with no access to the drafting conversation, to judge each claim against ONLY its quotes.
 
-A claim is kept only if the checker explicitly answers "supported" AND says it addresses the question. Anything else
+A claim is kept only if the checker explicitly answers "supported" AND says it addresses the question; an interpretation
+(kind "inference") must also be explicitly marked as NOT omitting a contrary result from its own quotes. Anything else
 (partly supported, not supported, missing from the answer, an unknown id, an unusable reply) drops the claim. The checker
 can only remove claims; it can never add or reword one.
 """
@@ -37,6 +38,10 @@ beyond these papers.
 A claim marked "real-world implication" or "academic implication" is an interpretation: it is "supported" only if it is
 worded as a possibility AND its quoted finding makes that use or consequence a direct, reasonable reading, within the
 population and setting the paper studied. Anything broader, stronger, or resting on findings not in the quote is "partly".
+For every claim of kind "inference" (an interpretation or implication), also say whether it OMITS A CONTRARY RESULT
+(omits_contrary): true if any of its quotes also reports a negative, null or opposite result (for example "but it did
+not improve function") that the claim leaves out, so the claim reads more favourably than its own quotes. For other
+claims, give false.
 Also say whether the claim helps answer the research question (answers_question).
 
 When the FULL PAPERS are given: a statement about what a paper studied, did not study, or ONLY studied, or about
@@ -50,7 +55,7 @@ object and nothing else.
 OUTPUT_TEMPLATE = """\
 Return a JSON object:
 {"verdicts": [{"id": <claim number>, "verdict": "supported" or "partly" or "not_supported", "answers_question": true or false,
-               "problem": "<a few words; empty if supported>"}, ...]}
+               "omits_contrary": true or false, "problem": "<a few words; empty if supported>"}, ...]}
 Give exactly one verdict per claim."""
 
 VERIFICATION_JSON_SCHEMA: dict[str, Any] = _obj(
@@ -62,6 +67,7 @@ VERIFICATION_JSON_SCHEMA: dict[str, Any] = _obj(
                     "id": {"type": "integer"},
                     "verdict": {"type": "string", "enum": ["supported", "partly", "not_supported"]},
                     "answers_question": {"type": "boolean"},
+                    "omits_contrary": {"type": "boolean"},
                     "problem": _STR,
                 }
             ),
@@ -121,6 +127,8 @@ def apply_verdicts(payload: dict[str, Any], claims: Sequence[Claim]) -> tuple[li
             report.dropped.append((number, "a second check found the quotes do not fully support the claim"))
         elif verdict.get("answers_question") is not True:
             report.dropped.append((number, "a second check found the claim does not address the question"))
+        elif claim.kind == "inference" and verdict.get("omits_contrary") is not False:  # missing or true: drop (fail closed)
+            report.dropped.append((number, "a second check found the interpretation leaves out a contrary result in its quotes"))
         else:
             kept.append(claim)
             report.kept.append(number)
