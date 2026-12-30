@@ -25,6 +25,7 @@ import xml.etree.ElementTree as ET
 from defusedxml import DefusedXmlException
 from defusedxml import ElementTree as SafeET
 
+from app.providers.text_repair import repair_bare_entities
 from app.schemas.paper import Paper
 
 logger = logging.getLogger(__name__)
@@ -98,7 +99,7 @@ def _text(element: ET.Element | None) -> str | None:
     if element is None:
         return None
     text = _WHITESPACE.sub(" ", "".join(element.itertext())).strip()
-    return text or None
+    return repair_bare_entities(text) or None
 
 
 def _authors(citation: ET.Element) -> list[str]:

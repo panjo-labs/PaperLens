@@ -17,6 +17,7 @@ import logging
 import re
 from typing import Any
 
+from app.providers.text_repair import repair_bare_entities
 from app.schemas.paper import Paper
 
 logger = logging.getLogger(__name__)
@@ -108,7 +109,7 @@ def _plain_text(value: Any) -> str | None:
     if _ENTITY.search(text):
         text = html.unescape(text)  # some records are encoded twice ("&amp;lt;"): decode once more so "<" is not shown as "&lt;"
     text = _ENCODED_TAG.sub("", text)  # then tags that only appeared after decoding
-    text = _WHITESPACE.sub(" ", text).strip()
+    text = repair_bare_entities(_WHITESPACE.sub(" ", text).strip())
     return text or None
 
 

@@ -1,0 +1,214 @@
+{
+ "title": "Closer to Linear",
+ "question": "Lead card: your mix moved toward Linear's calm neutral workspace. Choose it, an alternate, or re-roll.",
+ "options": [
+  {
+   "id": "user-linear",
+   "kind": "grounded",
+   "label": "Quiet Findings",
+   "kicker": "YOUR STEER",
+   "lineage": "your mix (summary of findings + graphite panels), moved closer to Linear",
+   "thesis": "A calm, dense neutral workspace in the Linear manner, where the only colour that speaks is evidence certainty.",
+   "palette": [
+    "#0e0f12",
+    "#121317",
+    "#1c1e23",
+    "#e6e7ea",
+    "#8b8f98",
+    "#36c2a5",
+    "#6e8bff"
+   ],
+   "materials": [
+    "neutral steps instead of colour",
+    "one-pixel seams",
+    "certainty circles",
+    "tabular figures"
+   ],
+   "viewport": "Quiet sidebar with Ctrl+K jump and project counts; question field; a summary-of-findings box with the quote and certainty; a dense numbered paper list with a strength filter; a persistent detail panel. Light theme mirrors it.",
+   "risk": "Close to Linear by request; our identity rests on the certainty circles and quote strips, which must be executed precisely.",
+   "raised": [
+    {
+     "from": "challenger-ticket",
+     "raise": "'Insufficient evidence' gets one unmistakable treatment everywhere."
+    },
+    {
+     "from": "challenger-laban",
+     "raise": "Follow-up length is drawn as a length, not just a number."
+    },
+    {
+     "from": "challenger-centre",
+     "raise": "Every rule is one device pixel."
+    },
+    {
+     "from": "challenger-doujin",
+     "raise": "Stable numbered codes (P01...) wherever papers are cited."
+    },
+    {
+     "from": "challenger-exposure",
+     "raise": "Conflicting findings share one consistent mark."
+    }
+   ],
+   "html": ".impeccable/mocks/decision/user-linear.html",
+   "comp": ".impeccable/mocks/decision/user-linear.webp"
+  },
+  {
+   "id": "challenger-warm",
+   "kind": "challenger",
+   "catalogId": "digital-design-canon-warm-consumer-app-surface",
+   "label": "Friendly Study App",
+   "verdict": "competitive",
+   "lineage": "warm consumer apps",
+   "thesis": "Soft cards on a tinted ground; one action colour appears only where something can be done.",
+   "palette": [
+    "#f6f1ea",
+    "#ffffff",
+    "#1d1b19",
+    "#e4572e"
+   ],
+   "materials": [
+    "soft corners",
+    "large touch targets"
+   ],
+   "viewport": "Rounded cards for the answer and each paper; big buttons; plain-language labels.",
+   "case": "Friendly for students (audience); less dense than a working tool.",
+   "risk": "Can feel like a lifestyle app, not a research tool.",
+   "hero": "https://impeccable.style/worlds/cards/digital-design-canon-warm-consumer-app-surface-hero.webp"
+  },
+  {
+   "id": "challenger-exposure",
+   "kind": "challenger",
+   "catalogId": "operate-b-exposure-record-zone-sheets",
+   "label": "Exposure Record",
+   "verdict": "declined",
+   "lineage": "darkroom exposure records",
+   "thesis": "Crossed hatches mark conflict.",
+   "palette": [
+    "#1a1a1a",
+    "#808080",
+    "#d21f8c"
+   ],
+   "materials": [
+    "zone ramp"
+   ],
+   "viewport": "Hatched regions.",
+   "risk": "Abstract for students.",
+   "case": "Fuses poorly on both axes.",
+   "kept": "One mark for conflicting findings."
+  },
+  {
+   "id": "challenger-doujin",
+   "kind": "challenger",
+   "catalogId": "pop-culture-shelf-doujin-event-catalog",
+   "label": "Event Catalog",
+   "verdict": "declined",
+   "lineage": "convention circle catalogues",
+   "thesis": "Thousands of numbered squares.",
+   "palette": [
+    "#e9e6df",
+    "#111111",
+    "#1aa1d6"
+   ],
+   "materials": [
+    "newsprint"
+   ],
+   "viewport": "A numbered hall grid.",
+   "risk": "Too dense to read.",
+   "case": "Fuses poorly on both axes.",
+   "kept": "Stable numbered codes."
+  },
+  {
+   "id": "challenger-laban",
+   "kind": "challenger",
+   "catalogId": "notation-diagram-systems-labanotation",
+   "label": "Dance Score",
+   "verdict": "declined",
+   "lineage": "Labanotation",
+   "thesis": "Length is duration.",
+   "palette": [
+    "#ffffff",
+    "#000000",
+    "#e5e5e5"
+   ],
+   "materials": [
+    "score paper"
+   ],
+   "viewport": "A vertical staff.",
+   "risk": "Unfamiliar notation.",
+   "case": "Fuses poorly on both axes.",
+   "kept": "Follow-up drawn as length."
+  },
+  {
+   "id": "challenger-ticket",
+   "kind": "challenger",
+   "catalogId": "vernacular-ephemera-jet-age-ticket-wallet",
+   "label": "Ticket Wallet",
+   "verdict": "declined",
+   "lineage": "airline ticket wallets",
+   "thesis": "A VOID stamp owns the cancelled state.",
+   "palette": [
+    "#1b2a5e",
+    "#c8102e",
+    "#ffffff"
+   ],
+   "materials": [
+    "coupon stock"
+   ],
+   "viewport": "Coupons per step.",
+   "risk": "Costume risk.",
+   "case": "Fuses poorly on both axes.",
+   "kept": "One unmistakable 'insufficient evidence' state."
+  },
+  {
+   "id": "challenger-centre",
+   "kind": "challenger",
+   "catalogId": "rw-centre-rail-reference-setting",
+   "label": "Centre Rail",
+   "verdict": "declined",
+   "lineage": "reference typesetting",
+   "thesis": "Everything ruled at one pixel.",
+   "palette": [
+    "#f1ece2",
+    "#111111",
+    "#c23b22"
+   ],
+   "materials": [
+    "bone paper"
+   ],
+   "viewport": "Twin columns round a key rail.",
+   "risk": "Cream-and-serif rut.",
+   "case": "Fuses poorly on both axes.",
+   "kept": "One-pixel rules."
+  }
+ ],
+ "reroll": {
+  "registers": [
+   "safer",
+   "bolder"
+  ]
+ },
+ "buildPath": {
+  "value": "code",
+  "toggle": false
+ },
+ "canon": true,
+ "canonCard": {
+  "kind": "canon",
+  "label": "The category standard",
+  "thesis": "A neutral productivity app: white, grey sidebar, one violet accent, executed well.",
+  "palette": [
+   "#ffffff",
+   "#f7f8fa",
+   "#111317",
+   "#5e6ad2"
+  ],
+  "materials": [
+   "clean grid",
+   "system type"
+  ],
+  "viewport": "The arrangement any productivity app uses, at full craft.",
+  "risk": "Looks like every other app by design.",
+  "html": ".impeccable/mocks/decision/canon.html",
+  "comp": ".impeccable/mocks/decision/canon.webp"
+ },
+ "steer": true
+}

@@ -1,0 +1,202 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+  Quiet Findings: neutral steps carry the structure; the only colour that speaks is evidence certainty (teal), and one
+  restrained blue marks actions. Light is the default; dark mirrors it (both meet WCAG 2.2 AA for text).
+*/
+:root {
+  --background: #f6f6f7; /* app ground and sidebar */
+  --foreground: #16171a;
+  --card: #ffffff; /* work panels */
+  --card-foreground: #16171a;
+  --popover: #ffffff;
+  --popover-foreground: #16171a;
+  --primary: #3554d1; /* actions only: 6.4:1 on white */
+  --primary-foreground: #ffffff;
+  --secondary: #f0f1f3;
+  --secondary-foreground: #16171a;
+  --muted: #f0f1f3;
+  --muted-foreground: #5b606a; /* 6.3:1 on white */
+  --faint: #656a74; /* small labels: 5.4:1 on white, 4.8:1 on hover rows */
+  --accent: #eef0f3;
+  --accent-foreground: #16171a;
+  --destructive: #c42b2b;
+  --border: #e4e5e8; /* one-pixel seams */
+  --input: #878c95; /* field borders: 3.3:1 on white (WCAG 1.4.11) */
+  --ring: #3554d1;
+  --certainty: #0d7d68; /* evidence circles and quote rules only: 5.0:1 on white */
+  --certainty-off: #cfd2d7;
+  --certainty-wash: #e9f5f2;
+  --progress-1: #d3d5da; /* reading progress ramp (to read, reading, done): grey so colour stays for evidence */
+  --progress-2: #8f949d;
+  --progress-3: #4b505a;
+  --graph-reference: #257de0; /* network graph: papers your project cites (dataviz slot 1) */
+  --graph-citing: #f47230; /* papers that cite your project (slot 2; 2.9:1, relieved by labels and the list view) */
+  --graph-other: #a3a7af; /* related papers, researchers, journals, institutions */
+  --warning: #9a5b00;
+  --warning-wash: #fdf3e2;
+  --radius: 0.5rem;
+  --sidebar: #f6f6f7;
+  --sidebar-foreground: #16171a;
+  --sidebar-primary: #3554d1;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e9eaed;
+  --sidebar-accent-foreground: #16171a;
+  --sidebar-border: #e4e5e8;
+  --sidebar-ring: #3554d1;
+}
+
+.dark {
+  --background: #0e0f12;
+  --foreground: #e6e7ea;
+  --card: #131418;
+  --card-foreground: #e6e7ea;
+  --popover: #17191d;
+  --popover-foreground: #e6e7ea;
+  --primary: #7b93ff; /* 6.6:1 on the panel */
+  --primary-foreground: #0b0d14;
+  --secondary: #1b1d22;
+  --secondary-foreground: #e6e7ea;
+  --muted: #1b1d22;
+  --muted-foreground: #9a9ea7; /* 7.0:1 on the panel */
+  --faint: #898e98; /* 5.6:1 on the panel, 5.0:1 on hover rows */
+  --accent: #1d2025;
+  --accent-foreground: #e6e7ea;
+  --destructive: #f07171;
+  --border: #1f2126;
+  --input: #62666f; /* field borders: 3.2:1 on the panel */
+  --ring: #7b93ff;
+  --certainty: #3cc8aa; /* 8.6:1 on the panel */
+  --certainty-off: #33363d;
+  --certainty-wash: #12211f;
+  --progress-1: #34373e;
+  --progress-2: #7d828c;
+  --progress-3: #c9ccd2;
+  --graph-reference: #338ced;
+  --graph-citing: #e76624;
+  --graph-other: #5d616b;
+  --warning: #e8b45c;
+  --warning-wash: #231c10;
+  --sidebar: #0e0f12;
+  --sidebar-foreground: #e6e7ea;
+  --sidebar-primary: #7b93ff;
+  --sidebar-primary-foreground: #0b0d14;
+  --sidebar-accent: #1b1d22;
+  --sidebar-accent-foreground: #e6e7ea;
+  --sidebar-border: #1f2126;
+  --sidebar-ring: #7b93ff;
+}
+
+@theme inline {
+  --color-progress-1: var(--progress-1);
+  --color-progress-2: var(--progress-2);
+  --color-progress-3: var(--progress-3);
+  --color-graph-reference: var(--graph-reference);
+  --color-graph-citing: var(--graph-citing);
+  --color-graph-other: var(--graph-other);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-inter);
+  --font-heading: var(--font-inter);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-certainty: var(--certainty);
+  --color-certainty-off: var(--certainty-off);
+  --color-certainty-wash: var(--certainty-wash);
+  --color-warning: var(--warning);
+  --color-warning-wash: var(--warning-wash);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+  /* The parts the browser draws still belong to the design. */
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 28%, transparent);
+    color: var(--foreground);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--input) transparent;
+  }
+  a {
+    text-underline-offset: 3px;
+  }
+  input,
+  textarea {
+    caret-color: var(--primary);
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Streamed papers and the answer arrive with one short, already-visible settle. */
+@keyframes settle {
+  from {
+    opacity: 0.35;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.settle {
+  animation: settle 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
